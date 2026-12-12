@@ -1,0 +1,2217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hyperlog Viewer</title>
+  <style>
+    :root {
+      --bg: #05060a;
+      --surface: rgba(10, 12, 22, 0.84);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f3f6ff;
+      --text-dim: rgba(230, 237, 255, 0.65);
+      --accent: #7dd3fc;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    .stage-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .stage-media-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .live-media-item {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    .viewer-controls {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 20;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      opacity: 0.85;
+      transition: opacity 0.35s ease;
+    }
+
+    .viewer-controls.idle {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .ctrl-btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+    }
+
+    .ctrl-btn:hover {
+      border-color: rgba(125, 211, 252, 0.5);
+      color: var(--accent);
+    }
+
+    .unlock-btn {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(125, 211, 252, 0.45);
+      background: rgba(8, 12, 24, 0.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--accent);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .loader-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(5, 6, 10, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .loader-backdrop.hidden {
+      display: none;
+    }
+
+    .loader-card {
+      width: min(460px, 100%);
+      background: rgba(12, 15, 26, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .loader-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .loader-sub {
+      font-size: 12px;
+      color: var(--text-dim);
+      line-height: 1.45;
+    }
+
+    .loader-textarea {
+      width: 100%;
+      min-height: 92px;
+      resize: vertical;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      outline: none;
+      user-select: text;
+    }
+
+    .loader-textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .loader-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .primary-btn {
+      flex: 1;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      color: #040711;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .secondary-btn {
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .loader-status {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .loader-status.err {
+      color: #f87171;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage-gl" class="stage-canvas"></canvas>
+  <canvas id="stage-2d" class="stage-canvas" style="display:none"></canvas>
+  <div id="stage-media-layer" class="stage-media-layer">
+    <img id="live-img-el" class="live-media-item" alt="" style="display:none" />
+    <video id="live-vid-el" class="live-media-item" playsinline loop style="display:none"></video>
+  </div>
+  <canvas id="stage-overlay" class="stage-canvas" style="pointer-events:none;z-index:3"></canvas>
+  <audio id="live-audio-el" loop style="display:none"></audio>
+
+  <button id="unlock-media-btn" class="unlock-btn" style="display:none">▶ Tap to Start Audio / Video</button>
+
+  <div id="viewer-controls" class="viewer-controls">
+    <button id="btn-pause" class="ctrl-btn" title="Pause / Resume (Space)">Pause</button>
+    <button id="btn-mute" class="ctrl-btn" style="display:none" title="Mute / Unmute">Mute</button>
+    <button id="btn-fullscreen" class="ctrl-btn" title="Toggle Fullscreen (F)">Fullscreen</button>
+    <button id="btn-open-loader" class="ctrl-btn" title="Load Another Config">Load</button>
+  </div>
+
+  <div id="loader-backdrop" class="loader-backdrop">
+    <div class="loader-card" id="loader-card">
+      <div>
+        <div class="loader-title">Hyperlog Viewer</div>
+        <div class="loader-sub">Paste a shared link, config code, or open a .json configuration file to start playback.</div>
+      </div>
+      <textarea id="loader-input" class="loader-textarea" placeholder="Paste #cfg=... link, HYPERLOG1:... code, or JSON here…"></textarea>
+      <div class="loader-actions">
+        <label class="secondary-btn">
+          Open .json
+          <input type="file" id="loader-file" accept=".json,application/json" style="display:none" />
+        </label>
+        <button id="loader-play-btn" class="primary-btn">Play</button>
+      </div>
+      <div id="loader-status" class="loader-status">Drop a .json file anywhere on this window, or pass ?config=URL or #cfg=... in the address bar.</div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvasGL = document.getElementById('stage-gl');
+      const canvas2D = document.getElementById('stage-2d');
+      const ctx2DStage = canvas2D.getContext('2d');
+      const canvasOverlay = document.getElementById('stage-overlay');
+      const ctxOverlay = canvasOverlay.getContext('2d');
+
+      const liveImgEl = document.getElementById('live-img-el');
+      const liveVidEl = document.getElementById('live-vid-el');
+      const liveAudioEl = document.getElementById('live-audio-el');
+      const unlockMediaBtn = document.getElementById('unlock-media-btn');
+
+      const viewerControls = document.getElementById('viewer-controls');
+      const btnPause = document.getElementById('btn-pause');
+      const btnMute = document.getElementById('btn-mute');
+      const btnFullscreen = document.getElementById('btn-fullscreen');
+      const btnOpenLoader = document.getElementById('btn-open-loader');
+
+      const loaderBackdrop = document.getElementById('loader-backdrop');
+      const loaderInput = document.getElementById('loader-input');
+      const loaderFile = document.getElementById('loader-file');
+      const loaderPlayBtn = document.getElementById('loader-play-btn');
+      const loaderStatus = document.getElementById('loader-status');
+
+      let rafId = null;
+      let lastTime = performance.now();
+      let scriptElapsed = 0;
+      let cueCacheKey = '';
+      let cachedCues = [];
+      let randomOrder = [];
+      let lastRandomPass = -1;
+      let globalMuted = false;
+      let idleTimer = null;
+
+      const MODE_INFO = [
+        // --- 0..7: GLSL Field Spirals ---
+        {
+          engine: 'field', name: 'Conformal Droste Vortex', slug: 'droste',
+          defaults: { arms: 8, twist: 5, period: 8.0, warp: 0.48, zoom: 1.0, harmonics: 1, sharpness: 1.0, dispersion: 1.0, colorCycle: 1, exposure: 1.0, palette: 0 },
+          formula: (s) => `w = (${s.arms} + ${s.twist}i)·ln(z) − ${2 * s.harmonics}πτ`
+        },
+        {
+          engine: 'field', name: 'Fibonacci Phyllotaxis', slug: 'phyllotaxis',
+          defaults: { arms: 13, twist: 8, period: 9.0, warp: 0.36, zoom: 1.0, harmonics: 1, sharpness: 1.0, dispersion: 0.85, colorCycle: 1, exposure: 1.05, palette: 0 },
+          formula: (s) => `Ψ = cos(${s.arms}θ − F₂ln r)·cos(F₂θ + ${s.arms}ln r), Φ = 137.5°`
+        },
+        {
+          engine: 'field', name: 'Möbius Dipole Loxodrome', slug: 'mobius',
+          defaults: { arms: 6, twist: 6, period: 10.0, warp: 0.42, zoom: 1.0, harmonics: 1, sharpness: 1.05, dispersion: 1.1, colorCycle: 1, exposure: 1.0, palette: 0 },
+          formula: (s) => `w = ln((z − p)/(z + p))·(${s.arms} + ${s.twist}i) − ${2 * s.harmonics}πτ`
+        },
+        {
+          engine: 'field', name: 'Harmonic Caustic Rose', slug: 'caustic',
+          defaults: { arms: 7, twist: 4, period: 8.5, warp: 0.62, zoom: 1.0, harmonics: 1, sharpness: 1.0, dispersion: 1.2, colorCycle: 1, exposure: 1.0, palette: 0 },
+          formula: (s) => `I = Σ exp(−γ|sin(${s.arms}θ + ${s.twist}ln r) + cos(${s.arms}θ − ${s.twist}ln r)|)`
+        },
+        {
+          engine: 'field', name: 'Fermat Parabolic Vortex', slug: 'fermat',
+          defaults: { arms: 9, twist: 7, period: 7.5, warp: 0.45, zoom: 1.1, harmonics: 1, sharpness: 1.1, dispersion: 1.0, colorCycle: 1, exposure: 1.05, palette: 0 },
+          formula: (s) => `Φ(r,θ) = ${s.arms}θ + ${s.twist}·√r − ${2 * s.harmonics}πτ`
+        },
+        {
+          engine: 'field', name: 'Hyperbolic Poincaré Disk', slug: 'poincare',
+          defaults: { arms: 10, twist: 6, period: 9.5, warp: 0.40, zoom: 1.15, harmonics: 1, sharpness: 1.15, dispersion: 1.15, colorCycle: 1, exposure: 1.05, palette: 0 },
+          formula: (s) => `H(z) = ${s.arms}θ + ${s.twist}·ln|1 − |z|²| − ${2 * s.harmonics}πτ`
+        },
+        {
+          engine: 'field', name: 'Complex Julia Spiral Fold', slug: 'julia',
+          defaults: { arms: 6, twist: 5, period: 11.0, warp: 0.55, zoom: 1.05, harmonics: 1, sharpness: 1.0, dispersion: 1.25, colorCycle: 1, exposure: 1.05, palette: 0 },
+          formula: (s) => `zₙ₊₁ = zₙ² / (|zₙ|² + 0.35) + c(τ), N = ${s.arms}`
+        },
+        {
+          engine: 'field', name: 'Toroidal Knot Braid', slug: 'torusknot',
+          defaults: { arms: 5, twist: 8, period: 8.5, warp: 0.52, zoom: 1.0, harmonics: 1, sharpness: 1.1, dispersion: 1.05, colorCycle: 1, exposure: 1.05, palette: 0 },
+          formula: (s) => `T(p,q) = (${s.arms}θ + ${s.twist}ln r, ${s.twist}θ − ${s.arms}ln r)`
+        },
+        // --- 8..13: Etienne Jacob / Necessary Disorder Generative Loops ---
+        {
+          engine: 'particle', name: 'Smoke Vortex (4D Noise)', slug: 'smoke-vortex',
+          defaults: { arms: 14, twist: 8, period: 6.0, warp: 0.78, zoom: 1.0, harmonics: 1, sharpness: 0.95, dispersion: 0.80, colorCycle: 0, exposure: 1.15, palette: 3 },
+          formula: (s) => `pᵢ(τ) = spiral((i+τ)/M) + ε·noise₄D(x, y, cos(2πτ−d), sin(2πτ−d))`
+        },
+        {
+          engine: 'particle', name: 'Propagating Noise Grid', slug: 'noise-grid',
+          defaults: { arms: 22, twist: 6, period: 5.5, warp: 0.85, zoom: 1.05, harmonics: 1, sharpness: 0.90, dispersion: 0.55, colorCycle: 0, exposure: 1.15, palette: 3 },
+          formula: (s) => `z(x,y,τ) = ε·noise₄D(x, y, R·cos(2πτ−k·r), R·sin(2πτ−k·r))`
+        },
+        {
+          engine: 'particle', name: 'Celestial Dot Sphere', slug: 'celestial-sphere',
+          defaults: { arms: 18, twist: 7, period: 7.0, warp: 0.65, zoom: 1.05, harmonics: 1, sharpness: 0.95, dispersion: 0.70, colorCycle: 0, exposure: 1.2, palette: 3 },
+          formula: (s) => `S²(θ,φ) · (1 + ε·noise₄D(n̂, cos(2πτ−φ), sin(2πτ−φ)))`
+        },
+        {
+          engine: 'particle', name: 'Replacement Ribbon Swarm', slug: 'ribbon-swarm',
+          defaults: { arms: 12, twist: 9, period: 6.5, warp: 0.60, zoom: 1.0, harmonics: 1, sharpness: 0.90, dispersion: 1.00, colorCycle: 0, exposure: 1.15, palette: 3 },
+          formula: (s) => `γ(u) = (R + cos(${s.arms}u))·e^{i(${s.twist}u)}, u = (k + τ)/M`
+        },
+        {
+          engine: 'particle', name: 'Gravity Wells Flow', slug: 'gravity-wells',
+          defaults: { arms: 10, twist: 8, period: 6.5, warp: 0.75, zoom: 1.0, harmonics: 1, sharpness: 0.90, dispersion: 0.90, colorCycle: 0, exposure: 1.15, palette: 3 },
+          formula: (s) => `dp/ds = ∇×Ψ(p, τ) + Σ (p − aₖ)⊥ / |p − aₖ|²`
+        },
+        {
+          engine: 'particle', name: '3D Tunnel Lattice', slug: 'tunnel-lattice',
+          defaults: { arms: 12, twist: 6, period: 5.0, warp: 0.65, zoom: 1.0, harmonics: 1, sharpness: 0.95, dispersion: 0.85, colorCycle: 0, exposure: 1.2, palette: 3 },
+          formula: (s) => `P₃D(θ, zᵢ(τ)) → (x/z, y/z), zᵢ = (i + τ)/M`
+        },
+        // --- 14..23: Classic & Pure Mathematical Spirals ---
+        {
+          engine: 'classic', name: 'Archimedean Spiral', slug: 'archimedean',
+          defaults: { arms: 2, twist: 6, period: 4.0, warp: 0.0, zoom: 1.0, harmonics: 1, sharpness: 1.65, dispersion: 0.0, colorCycle: 0, exposure: 1.0, palette: 3 },
+          formula: (s) => `r = a + bθ · cos(${s.arms}θ + ${s.twist}·r − ${2 * s.harmonics}πτ)`
+        },
+        {
+          engine: 'classic', name: 'Logarithmic (Spira Mirabilis)', slug: 'logarithmic',
+          defaults: { arms: 4, twist: 5, period: 4.5, warp: 0.0, zoom: 1.0, harmonics: 1, sharpness: 1.65, dispersion: 0.0, colorCycle: 0, exposure: 1.0, palette: 3 },
+          formula: (s) => `r = a·e^{bθ} · cos(${s.arms}θ + ${s.twist}·ln(r) − ${2 * s.harmonics}πτ)`
+        },
+        {
+          engine: 'classic', name: 'Hyperbolic (Reciprocal) Spiral', slug: 'hyperbolic',
+          defaults: { arms: 3, twist: 4, period: 4.5, warp: 0.0, zoom: 1.0, harmonics: 1, sharpness: 1.55, dispersion: 0.0, colorCycle: 0, exposure: 1.0, palette: 3 },
+          formula: (s) => `r = a / θ · cos(${s.arms}θ + ${s.twist}/r − ${2 * s.harmonics}πτ)`
+        },
+        {
+          engine: 'classic', name: 'Lituus Spiral', slug: 'lituus',
+          defaults: { arms: 2, twist: 4, period: 4.5, warp: 0.0, zoom: 1.0, harmonics: 1, sharpness: 1.55, dispersion: 0.0, colorCycle: 0, exposure: 1.0, palette: 3 },
+          formula: (s) => `r²θ = a² · cos(${s.arms}θ + ${s.twist}/r² − ${2 * s.harmonics}πτ)`
+        },
+        {
+          engine: 'classic', name: 'Fermat Parabolic (Pure)', slug: 'fermat-pure',
+          defaults: { arms: 2, twist: 6, period: 4.5, warp: 0.0, zoom: 1.0, harmonics: 1, sharpness: 1.65, dispersion: 0.0, colorCycle: 0, exposure: 1.0, palette: 3 },
+          formula: (s) => `r = ±a√θ · cos(${s.arms}θ + ${s.twist}·√r − ${2 * s.harmonics}πτ)`
+        },
+        {
+          engine: 'classic', name: 'Galilean Spiral', slug: 'galilean',
+          defaults: { arms: 3, twist: 5, period: 4.5, warp: 0.0, zoom: 1.0, harmonics: 1, sharpness: 1.60, dispersion: 0.0, colorCycle: 0, exposure: 1.0, palette: 3 },
+          formula: (s) => `r = aθ² − b · cos(${s.arms}θ + ${s.twist}·r² − ${2 * s.harmonics}πτ)`
+        },
+        {
+          engine: 'classic', name: 'Euler / Clothoid Wave', slug: 'clothoid',
+          defaults: { arms: 4, twist: 5, period: 5.0, warp: 0.25, zoom: 1.0, harmonics: 1, sharpness: 1.50, dispersion: 0.0, colorCycle: 0, exposure: 1.0, palette: 3 },
+          formula: (s) => `κ(s) ∝ s · cos(${s.arms}θ + ${s.twist}(r + sin(4r)) − ${2 * s.harmonics}πτ)`
+        },
+        {
+          engine: 'classic', name: 'Polygonal / Theodorus Spiral', slug: 'polygonal',
+          defaults: { arms: 6, twist: 6, period: 4.5, warp: 0.0, zoom: 1.0, harmonics: 1, sharpness: 1.65, dispersion: 0.0, colorCycle: 0, exposure: 1.0, palette: 3 },
+          formula: (s) => `r_poly = r·cos(θ mod 2π/N − π/N), N = ${s.arms}`
+        },
+        {
+          engine: 'classic', name: 'Op-Art Concentric Ripple', slug: 'opart-ripple',
+          defaults: { arms: 12, twist: 7, period: 4.0, warp: 0.35, zoom: 1.0, harmonics: 1, sharpness: 1.70, dispersion: 0.0, colorCycle: 0, exposure: 1.0, palette: 3 },
+          formula: (s) => `cos(${s.twist}·r − ${2 * s.harmonics}πτ) · (1 + ε·cos(${s.arms}θ))`
+        },
+        {
+          engine: 'classic', name: 'Rhodonea / Rose Spiral', slug: 'rose-spiral',
+          defaults: { arms: 5, twist: 6, period: 4.5, warp: 0.50, zoom: 1.0, harmonics: 1, sharpness: 1.60, dispersion: 0.0, colorCycle: 0, exposure: 1.0, palette: 3 },
+          formula: (s) => `r = cos(${s.arms}θ) · cos(${s.arms}θ + ${s.twist}(r + ε·cos(${s.arms}θ)))`
+        }
+      ];
+
+
+      const state = {
+        mode: 0,
+        arms: 8,
+        twist: 5,
+        period: 8.0,
+        warp: 0.48,
+        zoom: 1.0,
+        harmonics: 1,
+        rotation: 0,
+        sharpness: 1.0,
+        dispersion: 1.0,
+        colorCycle: 1,
+        exposure: 1.0,
+        palette: 0,
+        paused: false,
+        reverse: false,
+        pointerEnabled: true,
+        customActive: false,
+        customType: 'particle',
+        customName: '',
+        useCustomColors: false,
+        fgHex: '#ffffff',
+        bgHex: '#05060a',
+        fgRGB: [1.0, 1.0, 1.0],
+        bgRGB: [0.02, 0.024, 0.04],
+        tau: 0,
+        pointerX: 0,
+        pointerY: 0,
+        targetX: 0,
+        targetY: 0,
+        txtEnabled: false,
+        txtMode: 'timeline',
+        txtUnit: 'line',
+        txtDuration: 1.6,
+        txtGap: 0.35,
+        txtRandom: false,
+        txtAutoSplit: true,
+        txtGoogleFont: '',
+        txtText: '',
+        txtColor: '#ffffff',
+        txtFont: 'sans',
+        txtShadow: true,
+        txtAlpha: 90,
+        txtSize: 56,
+        txtX: 50,
+        txtY: 50,
+        txtOn: 4,
+        txtOff: 0,
+        imgEnabled: false,
+        imgUrl: '',
+        imgBlend: 'source-over',
+        imgAlpha: 80,
+        imgScale: 45,
+        imgX: 50,
+        imgY: 50,
+        imgOn: 4,
+        imgOff: 0,
+        vidEnabled: false,
+        vidUrl: '',
+        vidBlend: 'normal',
+        vidAlpha: 75,
+        vidScale: 70,
+        vidX: 50,
+        vidY: 50,
+        vidMuted: true,
+        vidLoop: true,
+        vidVol: 80,
+        audUrl: '',
+        audVol: 80,
+        audLoop: true,
+        audPlaying: false
+      };
+
+      function hexToRgb01(hex) {
+        const h = (hex || '#ffffff').replace('#', '');
+        if (h.length !== 6) return [1, 1, 1];
+        return [
+          parseInt(h.slice(0, 2), 16) / 255,
+          parseInt(h.slice(2, 4), 16) / 255,
+          parseInt(h.slice(4, 6), 16) / 255
+        ];
+      }
+
+      function isParticleMode() {
+        if (state.customActive) return state.customType === 'particle';
+        return MODE_INFO[state.mode] && MODE_INFO[state.mode].engine === 'particle';
+      }
+
+      function syncEngineVisibility() {
+        const particle = isParticleMode();
+        canvasGL.style.display = particle ? 'none' : 'block';
+        canvas2D.style.display = particle ? 'block' : 'none';
+      }
+
+      // =========================================================================
+      // 4D PERIODIC NOISE & COLOR PALETTE HELPERS (Etienne Jacob / Necessary Loops)
+      // =========================================================================
+      const PERM = new Uint8Array(512);
+      {
+        const p = new Uint8Array(256);
+        for (let i = 0; i < 256; i++) p[i] = i;
+        let seed = 133742;
+        for (let i = 255; i > 0; i--) {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          const j = seed % (i + 1);
+          const tmp = p[i]; p[i] = p[j]; p[j] = tmp;
+        }
+        for (let i = 0; i < 512; i++) PERM[i] = p[i & 255];
+      }
+
+      // Fast smooth 4D value noise in [-1, 1] for seamless circular (cos, sin) looping
+      function noise4D(x, y, z, w) {
+        const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), W = Math.floor(w);
+        const fx = x - X, fy = y - Y, fz = z - Z, fw = w - W;
+        const ux = fx * fx * (3 - 2 * fx);
+        const uy = fy * fy * (3 - 2 * fy);
+        const uz = fz * fz * (3 - 2 * fz);
+        const uw = fw * fw * (3 - 2 * fw);
+
+        const ix = X & 255, iy = Y & 255, iz = Z & 255, iw = W & 255;
+        const p = PERM;
+
+        const h00 = p[ix] + iy, h10 = p[ix + 1] + iy;
+        const h000 = p[h00 & 255] + iz, h010 = p[(h00 + 1) & 255] + iz;
+        const h100 = p[h10 & 255] + iz, h110 = p[(h10 + 1) & 255] + iz;
+
+        const a0 = p[(p[h000 & 255] + iw) & 255], a1 = p[(p[h000 & 255] + iw + 1) & 255];
+        const b0 = p[(p[(h000 + 1) & 255] + iw) & 255], b1 = p[(p[(h000 + 1) & 255] + iw + 1) & 255];
+        const c0 = p[(p[h010 & 255] + iw) & 255], c1 = p[(p[h010 & 255] + iw + 1) & 255];
+        const d0 = p[(p[(h010 + 1) & 255] + iw) & 255], d1 = p[(p[(h010 + 1) & 255] + iw + 1) & 255];
+
+        const e0 = p[(p[h100 & 255] + iw) & 255], e1 = p[(p[h100 & 255] + iw + 1) & 255];
+        const f0 = p[(p[(h100 + 1) & 255] + iw) & 255], f1 = p[(p[(h100 + 1) & 255] + iw + 1) & 255];
+        const g0 = p[(p[h110 & 255] + iw) & 255], g1 = p[(p[h110 & 255] + iw + 1) & 255];
+        const k0 = p[(p[(h110 + 1) & 255] + iw) & 255], k1 = p[(p[(h110 + 1) & 255] + iw + 1) & 255];
+
+        const v000 = a0 + (a1 - a0) * uw;
+        const v001 = b0 + (b1 - b0) * uw;
+        const v010 = c0 + (c1 - c0) * uw;
+        const v011 = d0 + (d1 - d0) * uw;
+        const v100 = e0 + (e1 - e0) * uw;
+        const v101 = f0 + (f1 - f0) * uw;
+        const v110 = g0 + (g1 - g0) * uw;
+        const v111 = k0 + (k1 - k0) * uw;
+
+        const v00 = v000 + (v001 - v000) * uz;
+        const v01 = v010 + (v011 - v010) * uz;
+        const v10 = v100 + (v101 - v100) * uz;
+        const v11 = v110 + (v111 - v110) * uz;
+
+        const v0 = v00 + (v01 - v00) * uy;
+        const v1 = v10 + (v11 - v10) * uy;
+
+        return ((v0 + (v1 - v0) * ux) / 127.5) - 1.0;
+      }
+
+      // Deterministic pseudo-random helper in [0, 1)
+      function hash1(n) {
+        const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+        return s - Math.floor(s);
+      }
+
+      // Cosine palette in JS matching the 7 GLSL palettes
+      function samplePaletteRGB(t, idx, alpha) {
+        const TAU = Math.PI * 2;
+        if (idx === 3) {
+          // Stark Etienne Jacob monochrome white-on-black
+          const v = Math.min(255, Math.max(140, Math.round((0.78 + 0.22 * Math.cos(TAU * t)) * 255)));
+          return `rgba(${v},${v},${v},${alpha.toFixed(3)})`;
+        }
+        if (idx === 6) {
+          const m = 0.55 + 0.45 * Math.cos(TAU * t);
+          const r = Math.min(255, Math.round((0.55 + 0.42 * m) * 255));
+          const g = Math.min(255, Math.round((0.62 + 0.36 * m) * 255));
+          const b = Math.min(255, Math.round((0.72 + 0.28 * m) * 255));
+          return `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
+        }
+        let ar, ag, ab, br, bg, bb, cr, cg, cb, dr, dg, db;
+        if (idx === 0) { ar=0.36; ag=0.45; ab=0.62; br=0.45; bg=0.42; bb=0.38; cr=1; cg=1; cb=1; dr=0.58; dg=0.72; db=0.88; }
+        else if (idx === 1) { ar=0.62; ag=0.38; ab=0.18; br=0.38; bg=0.38; bb=0.22; cr=1; cg=0.9; cb=0.75; dr=0.02; dg=0.14; db=0.28; }
+        else if (idx === 2) { ar=0.24; ag=0.58; ab=0.62; br=0.32; bg=0.40; bb=0.36; cr=1; cg=1; cb=0.9; dr=0.36; dg=0.52; db=0.74; }
+        else if (idx === 4) { ar=0.52; ag=0.50; ab=0.54; br=0.46; bg=0.46; bb=0.46; cr=1; cg=1; cb=1; dr=0.00; dg=0.33; db=0.67; }
+        else { ar=0.48; ag=0.24; ab=0.62; br=0.48; bg=0.38; bb=0.38; cr=1; cg=1; cb=1; dr=0.82; dg=0.32; db=0.55; }
+        const r = Math.min(255, Math.max(0, Math.round((ar + br * Math.cos(TAU * (cr * t + dr))) * 255)));
+        const g = Math.min(255, Math.max(0, Math.round((ag + bg * Math.cos(TAU * (cg * t + dg))) * 255)));
+        const b = Math.min(255, Math.max(0, Math.round((ab + bb * Math.cos(TAU * (cb * t + db))) * 255)));
+        return `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
+      }
+
+      // Render a single sub-frame of the active Necessary Loops generative mode (modes 8..13)
+      function drawParticleSubframe(ctx, w, h, tauVal, alphaScale) {
+        const TAU = Math.PI * 2;
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const minDim = Math.min(w, h);
+        const scale = minDim * 0.44 * state.zoom;
+        const H = Math.round(state.harmonics);
+        const phase = TAU * tauVal * H;
+        const cShift = tauVal * Math.round(state.colorCycle);
+        const N = state.arms;
+        const K = state.twist;
+        const W = state.warp;
+        const dotScale = (minDim / 720) * (0.65 + 0.85 * state.sharpness);
+        const expGain = state.exposure * alphaScale;
+        const pal = state.palette;
+        const px = state.pointerX;
+        const py = state.pointerY;
+
+        ctx.save();
+        if (state.rotation !== 0) {
+          ctx.translate(cx, cy);
+          ctx.rotate(TAU * tauVal * state.rotation);
+          ctx.translate(-cx, -cy);
+        }
+
+        if (state.customActive && state.customType === 'particle' && customJsFn) {
+          try {
+            const colorFn = (t, alpha) => samplePaletteRGB(t + cShift, pal, Math.min(1, Math.max(0, alpha * expGain)));
+            customJsFn(ctx, w, h, cx, cy, scale, tauVal, phase, N, K, W, state.zoom, H, state.sharpness, expGain, pal, noise4D, hash1, colorFn, px, py);
+          } catch (err) {
+            reportLabRuntimeError(err);
+          }
+          ctx.restore();
+          return;
+        }
+
+        // --- MODE 8: Smoke Vortex (4D Periodic Noise Particle Replacement) ---
+        if (state.mode === 8) {
+          const streams = Math.max(18, N * 4);
+          const steps = 42;
+          const noiseRad = 0.85 + W * 0.9;
+          const twistK = K * 0.42;
+
+          for (let s = 0; s < streams; s++) {
+            const baseAng = (s / streams) * TAU;
+            const streamJitter = (hash1(s * 17.3) - 0.5) * 0.35;
+            const streamOff = hash1(s * 31.7);
+
+            for (let i = 0; i < steps; i++) {
+              // Exact replacement technique: u advances by 1/steps per loop
+              const u = (i + ((tauVal * Math.max(1, H) + streamOff) % 1)) / steps;
+              const rNorm = Math.pow(u, 1.35);
+              const env = Math.sin(u * Math.PI);
+              if (env < 0.02) continue;
+
+              const spiralAng = baseAng + streamJitter + twistK * Math.log(rNorm + 0.08) + px * 1.4;
+              const bx = Math.cos(spiralAng) * rNorm;
+              const by = Math.sin(spiralAng) * rNorm;
+
+              // 4D periodic noise with radial propagation offset
+              const prop = phase - rNorm * 3.8;
+              const nx = noise4D(bx * 2.1 + 4.0, by * 2.1 + 4.0, noiseRad * Math.cos(prop), noiseRad * Math.sin(prop));
+              const ny = noise4D(bx * 2.1 + 19.3, by * 2.1 + 11.7, noiseRad * Math.cos(prop), noiseRad * Math.sin(prop));
+
+              const swirl = W * 0.26 * env;
+              const x = cx + (bx + nx * swirl) * scale;
+              const y = cy + (by + ny * swirl) * scale;
+
+              const a = Math.min(1, env * (0.28 + 0.62 * (1 - rNorm * 0.45)) * expGain);
+              const rad = Math.max(0.7, (0.85 + 1.55 * env) * dotScale);
+              ctx.fillStyle = samplePaletteRGB(rNorm * 0.8 + (s / streams) * 0.3 + cShift, pal, a);
+              ctx.fillRect(x - rad * 0.5, y - rad * 0.5, rad, rad);
+            }
+          }
+          ctx.restore();
+          return;
+        }
+
+        // --- MODE 9: Propagating Noise Wave Grid (3D Perspective Lattice) ---
+        if (state.mode === 9) {
+          const gridN = Math.max(12, Math.min(34, N + 8));
+          const half = (gridN - 1) * 0.5;
+          const tiltX = 0.78 + py * 0.9;
+          const rotZ = px * 1.2 + (K * 0.03);
+          const cosT = Math.cos(tiltX), sinT = Math.sin(tiltX);
+          const cosR = Math.cos(rotZ), sinR = Math.sin(rotZ);
+          const noiseRad = 0.75 + W * 0.75;
+          const fov = 2.8;
+
+          const ptsX = new Float32Array(gridN * gridN);
+          const ptsY = new Float32Array(gridN * gridN);
+          const ptsZ = new Float32Array(gridN * gridN);
+          const ptsH = new Float32Array(gridN * gridN);
+
+          for (let gy = 0; gy < gridN; gy++) {
+            const ny = (gy - half) / half;
+            for (let gx = 0; gx < gridN; gx++) {
+              const nx = (gx - half) / half;
+              const dist = Math.hypot(nx, ny);
+              const prop = phase - dist * (K * 0.45);
+              const nVal = noise4D(nx * 1.65 + 5.0, ny * 1.65 + 5.0, noiseRad * Math.cos(prop), noiseRad * Math.sin(prop));
+              const wave = Math.sin(dist * (K * 0.65) - phase) * 0.16;
+              const z0 = (nVal * 0.42 * W + wave) * (1.15 - 0.35 * Math.min(1.4, dist));
+
+              // Rotate around Z then tilt around X
+              const rx = nx * cosR - ny * sinR;
+              const ry = nx * sinR + ny * cosR;
+              const ty = ry * cosT - z0 * sinT;
+              const tz = ry * sinT + z0 * cosT + fov;
+              const pScale = (fov / Math.max(0.4, tz)) * scale * 0.95;
+
+              const idx = gy * gridN + gx;
+              ptsX[idx] = cx + rx * pScale;
+              ptsY[idx] = cy + ty * pScale;
+              ptsZ[idx] = tz;
+              ptsH[idx] = nVal * 0.5 + 0.5;
+            }
+          }
+
+          // Subtle wireframe contour rows
+          ctx.lineWidth = Math.max(0.5, 0.75 * dotScale);
+          for (let gy = 0; gy < gridN; gy++) {
+            ctx.beginPath();
+            for (let gx = 0; gx < gridN; gx++) {
+              const idx = gy * gridN + gx;
+              if (gx === 0) ctx.moveTo(ptsX[idx], ptsY[idx]);
+              else ctx.lineTo(ptsX[idx], ptsY[idx]);
+            }
+            ctx.strokeStyle = samplePaletteRGB(gy / gridN + cShift, pal, Math.min(0.45, 0.18 * expGain));
+            ctx.stroke();
+          }
+
+          // Crisp perspective depth-shaded nodes
+          for (let i = 0; i < gridN * gridN; i++) {
+            const depth = Math.max(0.15, Math.min(1, (fov + 1.2 - ptsZ[i]) / 2.2));
+            const a = Math.min(1, (0.22 + 0.78 * depth) * expGain);
+            const r = Math.max(0.9, (1.1 + 2.2 * depth) * dotScale);
+            ctx.fillStyle = samplePaletteRGB(ptsH[i] * 0.7 + depth * 0.3 + cShift, pal, a);
+            ctx.beginPath();
+            ctx.arc(ptsX[i], ptsY[i], r, 0, TAU);
+            ctx.fill();
+          }
+          ctx.restore();
+          return;
+        }
+
+        // --- MODE 10: Celestial Dot Sphere + Orbital Rings (3D Fibonacci Planet) ---
+        if (state.mode === 10) {
+          const count = Math.min(2600, 750 + N * 65);
+          const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+          const rotY = phase + px * 2.2;
+          const rotX = 0.42 + py * 1.4;
+          const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+          const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+          const noiseRad = 0.65 + W * 0.75;
+          const fov = 3.2;
+
+          for (let i = 0; i < count; i++) {
+            const y0 = 1 - (i / (count - 1)) * 2;
+            const rSlice = Math.sqrt(Math.max(0, 1 - y0 * y0));
+            const theta = goldenAngle * i;
+            const sx = Math.cos(theta) * rSlice;
+            const sz = Math.sin(theta) * rSlice;
+
+            const prop = phase - y0 * (K * 0.45);
+            const disp = 1.0 + W * 0.36 * noise4D(sx * 1.8 + 3.0, y0 * 1.8 + 3.0, noiseRad * Math.cos(prop), noiseRad * Math.sin(prop));
+            const px0 = sx * disp;
+            const py0 = y0 * disp;
+            const pz0 = sz * disp;
+
+            // Rotate Y then X
+            const x1 = px0 * cosY + pz0 * sinY;
+            const z1 = -px0 * sinY + pz0 * cosY;
+            const y2 = py0 * cosX - z1 * sinX;
+            const z2 = py0 * sinX + z1 * cosX;
+
+            const depth = Math.max(0.06, Math.min(1, (z2 + 1.35) / 2.4));
+            const persp = (fov / (fov - z2 * 0.85)) * scale * 0.74;
+            const x = cx + x1 * persp;
+            const y = cy + y2 * persp;
+            const rad = Math.max(0.65, (0.65 + 1.9 * depth) * dotScale);
+            const a = Math.min(1, (0.08 + 0.92 * depth * depth) * expGain);
+            ctx.fillStyle = samplePaletteRGB((disp - 0.7) * 1.2 + depth * 0.3 + cShift, pal, a);
+            ctx.beginPath();
+            ctx.arc(x, y, rad, 0, TAU);
+            ctx.fill();
+          }
+
+          // Tilted orbital replacement rings
+          const ringDots = 180;
+          const ringCount = Math.max(2, Math.min(6, Math.round(N / 4)));
+          for (let rIdx = 0; rIdx < ringCount; rIdx++) {
+            const ringR = 1.12 + rIdx * 0.14;
+            const tilt = 0.55 + rIdx * 0.12;
+            for (let j = 0; j < ringDots; j++) {
+              const u = (j + (tauVal * Math.max(1, H))) / ringDots;
+              const ang = u * TAU + rIdx * 0.8;
+              const rx = Math.cos(ang) * ringR;
+              const rz = Math.sin(ang) * ringR;
+              const ry = Math.sin(ang * 3 - phase) * 0.05 * W;
+
+              const y2 = ry * Math.cos(tilt) - rz * Math.sin(tilt);
+              const z2 = ry * Math.sin(tilt) + rz * Math.cos(tilt);
+              const depth = Math.max(0.08, Math.min(1, (z2 + 1.5) / 2.8));
+              const persp = (fov / (fov - z2 * 0.7)) * scale * 0.74;
+              const rad = Math.max(0.6, (0.6 + 1.3 * depth) * dotScale);
+              ctx.fillStyle = samplePaletteRGB(u + rIdx * 0.2 + cShift, pal, Math.min(1, depth * 0.85 * expGain));
+              ctx.fillRect(cx + rx * persp - rad * 0.5, cy + y2 * persp - rad * 0.5, rad, rad);
+            }
+          }
+          ctx.restore();
+          return;
+        }
+
+        // --- MODE 11: Replacement Ribbon Swarm (3D Lissajous / Rose Trajectories) ---
+        if (state.mode === 11) {
+          const ribbons = Math.max(4, Math.min(20, N));
+          const beadsPerRibbon = 76;
+          const pFreq = Math.max(2, Math.round(N * 0.5));
+          const qFreq = Math.max(1, Math.abs(K) || 3);
+          const rotX = 0.55 + py * 1.2;
+          const rotY = phase * 0.5 + px * 1.8;
+          const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+          const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+          const fov = 3.4;
+
+          for (let r = 0; r < ribbons; r++) {
+            const rOff = (r / ribbons) * TAU;
+            const ringR = 0.42 + 0.45 * (r / Math.max(1, ribbons - 1));
+
+            for (let i = 0; i < beadsPerRibbon; i++) {
+              const u = (i + (tauVal * Math.max(1, H))) / beadsPerRibbon;
+              const ang = u * TAU;
+
+              const mod = 1.0 + 0.34 * W * Math.cos(qFreq * ang + rOff - phase);
+              const x0 = Math.cos(ang + rOff * 0.25) * ringR * mod;
+              const y0 = Math.sin(ang + rOff * 0.25) * ringR * mod;
+              const z0 = 0.42 * W * Math.sin(pFreq * ang - rOff + phase);
+
+              const x1 = x0 * cosY + z0 * sinY;
+              const z1 = -x0 * sinY + z0 * cosY;
+              const y2 = y0 * cosX - z1 * sinX;
+              const z2 = y0 * sinX + z1 * cosX;
+
+              const depth = Math.max(0.1, Math.min(1, (z2 + 1.4) / 2.5));
+              const persp = (fov / (fov - z2 * 0.75)) * scale;
+              const x = cx + x1 * persp;
+              const y = cy + y2 * persp;
+              const rad = Math.max(0.75, (0.85 + 1.8 * depth) * dotScale);
+              const a = Math.min(1, (0.16 + 0.84 * depth) * expGain);
+              ctx.fillStyle = samplePaletteRGB(u + r / ribbons + cShift, pal, a);
+              ctx.beginPath();
+              ctx.arc(x, y, rad, 0, TAU);
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+          return;
+        }
+
+        // --- MODE 12: Gravity Wells Flow (Orbiting Dipole Streamlines) ---
+        if (state.mode === 12) {
+          const wells = Math.max(2, Math.min(5, Math.round(N / 4) + 1));
+          const seeds = Math.max(28, N * 5);
+          const steps = 34;
+          const noiseRad = 0.7 + W * 0.7;
+
+          const wellX = new Float32Array(wells);
+          const wellY = new Float32Array(wells);
+          const wellSign = new Float32Array(wells);
+          for (let k = 0; k < wells; k++) {
+            const a = (k / wells) * TAU + phase;
+            const wr = 0.44 + 0.08 * Math.sin(phase + k);
+            wellX[k] = Math.cos(a) * wr + px * 0.3;
+            wellY[k] = Math.sin(a) * wr + py * 0.3;
+            wellSign[k] = (k % 2 === 0 ? 1 : -1) * (K >= 0 ? 1 : -1);
+          }
+
+          for (let s = 0; s < seeds; s++) {
+            const a0 = (s / seeds) * TAU;
+            const r0 = 0.18 + 0.78 * hash1(s * 19.13);
+            let x = Math.cos(a0) * r0;
+            let y = Math.sin(a0) * r0;
+            const beadPhase = (tauVal * Math.max(1, H) + hash1(s * 43.7)) % 1;
+
+            for (let st = 0; st < steps; st++) {
+              let vx = 0, vy = 0;
+              for (let k = 0; k < wells; k++) {
+                const dx = x - wellX[k];
+                const dy = y - wellY[k];
+                const d2 = dx * dx + dy * dy + 0.035;
+                const inv = wellSign[k] / d2;
+                vx += (-dy * 0.85 - dx * 0.22) * inv;
+                vy += ( dx * 0.85 - dy * 0.22) * inv;
+              }
+              const nAngle = noise4D(x * 1.7 + 7.0, y * 1.7 + 7.0, noiseRad * Math.cos(phase), noiseRad * Math.sin(phase)) * Math.PI;
+              vx += Math.cos(nAngle) * W * 1.6;
+              vy += Math.sin(nAngle) * W * 1.6;
+
+              const vLen = Math.hypot(vx, vy) + 1e-4;
+              x += (vx / vLen) * 0.032;
+              y += (vy / vLen) * 0.032;
+
+              // Replacement pulse marching along each streamline
+              const u = st / steps;
+              const pulse = Math.pow(0.5 + 0.5 * Math.cos((u - beadPhase) * TAU * 2), 3.0);
+              const env = Math.sin(u * Math.PI);
+              const a = Math.min(1, env * (0.12 + 0.88 * pulse) * expGain);
+              if (a < 0.04) continue;
+
+              const rad = Math.max(0.65, (0.7 + 1.8 * pulse * env) * dotScale);
+              ctx.fillStyle = samplePaletteRGB(u * 0.6 + (s / seeds) * 0.4 + cShift, pal, a);
+              ctx.fillRect(cx + x * scale - rad * 0.5, cy + y * scale - rad * 0.5, rad, rad);
+            }
+          }
+          ctx.restore();
+          return;
+        }
+
+        // --- MODE 13: 3D Perspective Tunnel Lattice (Infinite Replacement Zoom) ---
+        {
+          const rings = Math.max(18, N + 14);
+          const ptsPerRing = Math.max(16, N * 3);
+          const noiseRad = 0.7 + W * 0.8;
+
+          for (let i = 0; i < rings; i++) {
+            // Exact replacement zoom from far (u=0) to camera (u=1)
+            const u = (i + (tauVal * Math.max(1, H))) / rings;
+            const zDepth = Math.pow(1 - u, 1.85) * 4.2 + 0.22;
+            const persp = (1.15 / zDepth) * scale;
+            const fade = Math.sin(u * Math.PI);
+            if (fade < 0.02) continue;
+
+            const twistAng = u * K * 0.35 + px * 1.1;
+            const driftX = Math.sin(u * TAU - phase) * 0.14 * W + px * 0.25 * (1 - u);
+            const driftY = Math.cos(u * TAU - phase) * 0.14 * W + py * 0.25 * (1 - u);
+
+            ctx.beginPath();
+            for (let j = 0; j <= ptsPerRing; j++) {
+              const frac = (j % ptsPerRing) / ptsPerRing;
+              const ang = frac * TAU + twistAng;
+              const poly = 1.0 + 0.22 * W * Math.cos(Math.max(3, Math.round(N * 0.5)) * ang);
+              const nMod = 1.0 + 0.24 * W * noise4D(
+                Math.cos(ang) * 1.4 + 2.0,
+                Math.sin(ang) * 1.4 + 2.0,
+                noiseRad * Math.cos(phase - u * 4.0),
+                noiseRad * Math.sin(phase - u * 4.0)
+              );
+              const rr = 0.55 * poly * nMod;
+              const x = cx + (Math.cos(ang) * rr + driftX) * persp;
+              const y = cy + (Math.sin(ang) * rr + driftY) * persp;
+
+              if (j === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+
+              if (j < ptsPerRing) {
+                const rad = Math.max(0.7, (0.7 + 1.8 * u) * dotScale);
+                ctx.fillStyle = samplePaletteRGB(u + frac * 0.35 + cShift, pal, Math.min(1, fade * 0.95 * expGain));
+                ctx.fillRect(x - rad * 0.5, y - rad * 0.5, rad, rad);
+              }
+            }
+            ctx.lineWidth = Math.max(0.5, (0.55 + 0.9 * u) * dotScale);
+            ctx.strokeStyle = samplePaletteRGB(u * 0.8 + cShift, pal, Math.min(0.65, fade * 0.32 * expGain));
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      // Render Necessary Loops frame with optional Beesandbombs / Etienne Jacob Shutter Motion Blur
+      function renderParticleFrame(ctx, w, h, tauVal, forExport) {
+        ctx.fillStyle = '#05060a';
+        ctx.fillRect(0, 0, w, h);
+
+        // Shutter motion blur samples controlled by Dispersion/Motion Blur slider
+        const maxSub = forExport ? 5 : 3;
+        const samples = state.dispersion < 0.15 ? 1 : Math.min(maxSub, Math.max(2, Math.round(1 + state.dispersion * (forExport ? 1.6 : 0.9))));
+        const shutterSpan = 0.014 * state.dispersion;
+        const dir = state.reverse ? -1 : 1;
+
+        for (let s = 0; s < samples; s++) {
+          const frac = samples === 1 ? 0 : (s / (samples - 1) - 0.5);
+          let tSub = (tauVal + dir * frac * shutterSpan) % 1;
+          if (tSub < 0) tSub += 1;
+          const weight = samples === 1 ? 1.0 : (1.15 / samples);
+          drawParticleSubframe(ctx, w, h, tSub, weight);
+        }
+      }
+
+      // =========================================================================
+      // WebGL1 FIELD SPIRAL RENDERER (Modes 0..7)
+      // =========================================================================
+      const VERT_SRC = `
+        attribute vec2 a_pos;
+        void main() {
+          gl_Position = vec4(a_pos, 0.0, 1.0);
+        }
+      `;
+
+      const FRAG_SRC = `
+        precision highp float;
+
+        uniform vec2 u_res;
+        uniform float u_tau;
+        uniform float u_arms;
+        uniform float u_twist;
+        uniform float u_warp;
+        uniform float u_zoom;
+        uniform float u_harmonics;
+        uniform float u_rotation;
+        uniform float u_sharpness;
+        uniform float u_dispersion;
+        uniform float u_colorCycle;
+        uniform float u_exposure;
+        uniform float u_mode;
+        uniform float u_palette;
+        uniform vec2 u_pointer;
+        uniform float u_useCustomCol;
+        uniform vec3 u_fgCol;
+        uniform vec3 u_bgCol;
+
+        const float PI = 3.14159265359;
+        const float TAU = 6.28318530718;
+        const float PHI = 1.61803398875;
+
+        vec3 palette(float t, float idx) {
+          vec3 a, b, c, d;
+          if (idx < 0.5) {
+            a = vec3(0.18, 0.22, 0.34);
+            b = vec3(0.45, 0.42, 0.48);
+            c = vec3(1.00, 1.00, 1.00);
+            d = vec3(0.58, 0.72, 0.88);
+          } else if (idx < 1.5) {
+            a = vec3(0.28, 0.14, 0.08);
+            b = vec3(0.55, 0.40, 0.22);
+            c = vec3(1.00, 0.90, 0.75);
+            d = vec3(0.02, 0.14, 0.28);
+          } else if (idx < 2.5) {
+            a = vec3(0.10, 0.26, 0.30);
+            b = vec3(0.32, 0.48, 0.46);
+            c = vec3(1.00, 1.00, 0.90);
+            d = vec3(0.36, 0.52, 0.74);
+          } else if (idx < 3.5) {
+            float lum = 0.5 + 0.5 * cos(TAU * t);
+            lum = smoothstep(0.08, 0.92, lum);
+            return vec3(lum * 0.96, lum * 0.97, lum);
+          } else if (idx < 4.5) {
+            a = vec3(0.38, 0.34, 0.40);
+            b = vec3(0.52, 0.48, 0.50);
+            c = vec3(1.00, 1.00, 1.00);
+            d = vec3(0.00, 0.33, 0.67);
+          } else if (idx < 5.5) {
+            a = vec3(0.24, 0.10, 0.32);
+            b = vec3(0.55, 0.38, 0.58);
+            c = vec3(1.00, 1.00, 1.00);
+            d = vec3(0.82, 0.32, 0.55);
+          } else {
+            float m = 0.5 + 0.5 * cos(TAU * t);
+            float spec = pow(m, 2.2);
+            return vec3(0.12, 0.16, 0.22) + vec3(0.75, 0.82, 0.90) * m * 0.65 + vec3(0.95, 0.98, 1.0) * spec * 0.45;
+          }
+          return clamp(a + b * cos(TAU * (c * t + d)), 0.0, 1.0);
+        }
+
+        vec2 cmul(vec2 a, vec2 b) {
+          return vec2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x);
+        }
+
+        vec2 cdiv(vec2 a, vec2 b) {
+          float denom = max(dot(b, b), 1e-6);
+          return vec2(a.x * b.x + a.y * b.y, a.y * b.x - a.x * b.y) / denom;
+        }
+
+        vec3 evalSpiral(vec2 uv) {
+          float H = floor(u_harmonics + 0.5);
+          float phase = TAU * u_tau * H;
+          float cShift = u_tau * floor(u_colorCycle + 0.5);
+          float N = floor(u_arms + 0.5);
+          float K = floor(u_twist + 0.5);
+          float W = u_warp;
+          float sharp = mix(2.2, 8.5, clamp((u_sharpness - 0.2) / 1.8, 0.0, 1.0));
+          float filGain = 0.45 + 0.45 * u_sharpness;
+
+          vec2 z = uv - u_pointer * 0.38;
+          float r = length(z);
+          float logR = log(max(r, 1e-4));
+          float theta = atan(z.y, z.x);
+
+          if (u_mode < 0.5) {
+            float alpha = N * theta + K * logR - phase * 2.0;
+            float beta  = -K * theta + N * logR - phase * 1.0;
+
+            float aw = alpha + W * (0.85 * sin(beta - phase) + 0.35 * cos(2.0 * alpha + phase));
+            float bw = beta  + W * (0.85 * cos(alpha + phase) - 0.35 * sin(2.0 * beta - phase));
+
+            float f1 = cos(aw);
+            float f2 = cos(bw);
+            float moire = sin(aw - bw + phase) * 0.5 + 0.5;
+
+            float filamentA = pow(1.0 - abs(sin(0.5 * aw)), sharp);
+            float filamentB = pow(1.0 - abs(sin(0.5 * bw)), sharp);
+            float caustic = clamp(filamentA * 0.85 + filamentB * 0.65, 0.0, 1.5);
+
+            float ribbon = 0.5 + 0.5 * (f1 * 0.55 + f2 * 0.45);
+            float depth = smoothstep(0.0, 0.14, r);
+
+            float colorT = 0.25 * ribbon + 0.32 * moire + 0.18 * sin(aw + bw) - cShift;
+            vec3 col = palette(colorT, u_palette);
+
+            float shade = mix(0.14, 1.05, smoothstep(0.08, 0.92, ribbon * 0.72 + moire * 0.38));
+            col *= shade;
+            col += vec3(0.85, 0.93, 1.0) * caustic * filGain * (u_palette > 2.5 && u_palette < 3.5 ? 0.55 : 0.75);
+
+            float eye = exp(-r * 7.5) * (0.6 + 0.4 * cos(phase * 2.0));
+            col = mix(col * (0.25 + 0.75 * depth), palette(cShift + 0.2, u_palette) * 1.4, eye * 0.65);
+            return col;
+          }
+
+          if (u_mode < 1.5) {
+            float F1 = max(2.0, N);
+            float F2 = max(3.0, floor(F1 * PHI + 0.5));
+            float twistScale = 1.0 + 0.06 * K;
+
+            float p1 = F1 * theta - F2 * logR * twistScale - phase * 2.0;
+            float p2 = F2 * theta + F1 * logR * twistScale + phase * 1.0;
+
+            float w1 = p1 + W * 0.9 * sin(p2 - phase);
+            float w2 = p2 + W * 0.9 * cos(p1 + phase);
+
+            float s1 = 0.5 + 0.5 * cos(w1);
+            float s2 = 0.5 + 0.5 * cos(w2);
+            float seed = pow(s1 * s2, 0.85 + 0.5 * u_sharpness);
+
+            float vein1 = pow(1.0 - abs(sin(0.5 * w1)), sharp + 1.5);
+            float vein2 = pow(1.0 - abs(sin(0.5 * w2)), sharp + 1.5);
+            float pulse = 0.5 + 0.5 * cos(F1 * theta - (F2 - F1) * logR - phase * 3.0);
+
+            float colorT = seed * 0.45 + pulse * 0.35 + (s1 - s2) * 0.25 + cShift;
+            vec3 col = palette(colorT, u_palette);
+
+            float lum = 0.10 + 1.22 * seed + 0.24 * pulse * (s1 + s2) * 0.5;
+            col *= lum;
+            col += vec3(0.92, 0.96, 1.0) * (vein1 * 0.35 + vein2 * 0.28) * filGain * (0.4 + 0.6 * seed);
+
+            float centerFade = smoothstep(0.0, 0.08, r);
+            float coreGlow = exp(-r * 9.0);
+            col = col * (0.2 + 0.8 * centerFade) + palette(0.5 - cShift, u_palette) * coreGlow * 0.75;
+            return col;
+          }
+
+          if (u_mode < 2.5) {
+            float d = 0.52 + 0.06 * sin(phase);
+            vec2 pole = vec2(d * cos(phase), d * sin(phase));
+
+            vec2 mob = cdiv(z - pole, z + pole);
+            float mr = length(mob);
+            float mLogR = log(max(mr, 1e-4));
+            float mTheta = atan(mob.y, mob.x);
+
+            float a = N * mTheta + K * mLogR - phase * 2.0;
+            float b = -K * mTheta + N * mLogR - phase * 2.0;
+
+            float aw = a + W * 0.75 * sin(b + phase);
+            float bw = b + W * 0.75 * cos(a - phase);
+
+            float waveA = 0.5 + 0.5 * cos(aw);
+            float waveB = 0.5 + 0.5 * cos(bw);
+            float rib = pow(1.0 - abs(sin(0.5 * aw)), sharp + 0.8);
+            float crossRib = pow(1.0 - abs(sin(0.5 * bw)), sharp + 0.8);
+
+            float field = waveA * 0.62 + waveB * 0.38;
+            float colorT = field * 0.55 + 0.22 * sin(aw - bw) + cShift;
+            vec3 col = palette(colorT, u_palette);
+
+            float d1 = length(z - pole);
+            float d2 = length(z + pole);
+            float poleMask = smoothstep(0.0, 0.09, min(d1, d2));
+            float poleGlow = exp(-d1 * 10.0) + exp(-d2 * 10.0);
+
+            col *= mix(0.12, 1.08, smoothstep(0.05, 0.95, field));
+            col += vec3(0.9, 0.95, 1.0) * (rib * 0.68 + crossRib * 0.35) * filGain;
+            col = col * (0.25 + 0.75 * poleMask) + palette(0.15 + cShift, u_palette) * poleGlow * 0.72;
+            return col;
+          }
+
+          if (u_mode < 3.5) {
+            float u = logR;
+            float v = theta;
+
+            float sA = N * v + K * u - phase * 2.0;
+            float sB = N * v - K * u + phase * 1.0;
+
+            float wA = sA + W * 1.45 * sin(sB - phase) + W * 0.45 * cos(2.0 * sA + phase);
+            float wB = sB + W * 1.45 * cos(sA + phase) - W * 0.45 * sin(2.0 * sB - phase);
+
+            float caustic1 = abs(sin(wA) + cos(wB));
+            float caustic2 = abs(cos(wA - wB) - sin(wA + wB));
+
+            float kExp = 2.0 + 1.8 * u_sharpness;
+            float ridge1 = exp(-kExp * caustic1);
+            float ridge2 = exp(-(kExp * 0.85) * caustic2);
+            float silk = 0.5 + 0.5 * sin(wA + wB - phase);
+
+            float colorT = silk * 0.45 + ridge1 * 0.35 - ridge2 * 0.20 + cShift;
+            vec3 col = palette(colorT, u_palette);
+
+            float energy = 0.14 + 0.68 * silk + 0.95 * ridge1 + 0.65 * ridge2;
+            col *= energy;
+            col += vec3(0.95, 0.98, 1.0) * pow(ridge1, 2.2) * 0.68 * filGain;
+
+            float centerDim = smoothstep(0.0, 0.06, r);
+            float core = exp(-r * 8.0) * (0.65 + 0.35 * sin(phase * 2.0));
+            col = col * (0.3 + 0.7 * centerDim) + palette(0.75 - cShift, u_palette) * core * 0.6;
+            return col;
+          }
+
+          if (u_mode < 4.5) {
+            float sqR = sqrt(r + 1e-4) * 5.2;
+            float a = N * theta + K * sqR - phase * 2.0;
+            float b = -N * theta + K * sqR * 0.85 - phase * 1.0;
+
+            float aw = a + W * 0.95 * sin(b + phase);
+            float bw = b + W * 0.95 * cos(a - phase);
+
+            float wave1 = 0.5 + 0.5 * cos(aw);
+            float wave2 = 0.5 + 0.5 * cos(bw);
+            float moire = 0.5 + 0.5 * sin(aw + bw - phase);
+
+            float ridge1 = pow(1.0 - abs(sin(0.5 * aw)), sharp);
+            float ridge2 = pow(1.0 - abs(sin(0.5 * bw)), sharp);
+
+            float colorT = wave1 * 0.38 + moire * 0.35 + (wave2 - 0.5) * 0.22 - cShift;
+            vec3 col = palette(colorT, u_palette);
+
+            col *= mix(0.12, 1.12, smoothstep(0.06, 0.94, wave1 * 0.52 + wave2 * 0.48));
+            col += vec3(0.88, 0.95, 1.0) * (ridge1 * 0.72 + ridge2 * 0.52) * filGain;
+
+            float core = exp(-r * 6.5) * (0.65 + 0.35 * cos(phase * 2.0));
+            col += palette(0.3 + cShift, u_palette) * core * 0.55;
+            return col;
+          }
+
+          if (u_mode < 5.5) {
+            float horizonDist = abs(1.0 - r * r);
+            float hypR = -log(max(horizonDist, 0.008));
+
+            float a = N * theta + K * hypR - phase * 2.0;
+            float b = -K * theta + N * hypR * 0.7 - phase * 1.0;
+
+            float aw = a + W * 0.8 * sin(b - phase);
+            float bw = b + W * 0.8 * cos(a + phase);
+
+            float g1 = 0.5 + 0.5 * cos(aw);
+            float g2 = 0.5 + 0.5 * cos(bw);
+            float filA = pow(1.0 - abs(sin(0.5 * aw)), sharp);
+            float filB = pow(1.0 - abs(sin(0.5 * bw)), sharp);
+
+            float rimMask = smoothstep(0.0, 0.07, horizonDist);
+            float rimGlow = exp(-horizonDist * 14.0);
+
+            float colorT = g1 * 0.45 + g2 * 0.32 + 0.2 * sin(aw - bw) + cShift;
+            vec3 col = palette(colorT, u_palette);
+
+            col *= mix(0.12, 1.08, g1 * 0.62 + g2 * 0.38);
+            col += vec3(0.90, 0.96, 1.0) * (filA * 0.75 + filB * 0.48) * filGain;
+            col = col * (0.25 + 0.75 * rimMask) + palette(0.65 - cShift, u_palette) * rimGlow * 0.95;
+            return col;
+          }
+
+          if (u_mode < 6.5) {
+            vec2 w = z * 0.92;
+            float orbitR = 0.36 + 0.16 * W;
+            vec2 c = orbitR * vec2(cos(phase), sin(phase));
+
+            for (int i = 0; i < 3; i++) {
+              float d = dot(w, w) + 0.35;
+              w = cmul(w, w) / d + c;
+            }
+
+            float wr = length(w);
+            float wLogR = log(max(wr, 1e-4));
+            float wTheta = atan(w.y, w.x);
+
+            float a = N * wTheta + K * wLogR - phase * 2.0;
+            float b = -K * wTheta + N * wLogR + phase * 1.0;
+
+            float aw = a + W * 0.55 * sin(b - phase);
+            float bw = b + W * 0.55 * cos(a + phase);
+
+            float f1 = 0.5 + 0.5 * cos(aw);
+            float f2 = 0.5 + 0.5 * sin(bw);
+            float fil = pow(1.0 - abs(sin(0.5 * aw)), sharp);
+            float fil2 = pow(1.0 - abs(sin(0.5 * bw)), sharp);
+
+            float colorT = f1 * 0.42 + f2 * 0.35 + 0.25 * cos(aw + bw) - cShift;
+            vec3 col = palette(colorT, u_palette);
+
+            col *= mix(0.14, 1.15, f1 * 0.58 + f2 * 0.42);
+            col += vec3(0.92, 0.96, 1.0) * (fil * 0.65 + fil2 * 0.45) * filGain;
+            col *= smoothstep(0.0, 0.05, wr) * 0.8 + 0.2;
+            return col;
+          }
+
+          if (u_mode < 13.5) {
+            float u = logR;
+            float v = theta;
+
+            float p = N * v + K * u - phase * 2.0;
+            float q = K * v - N * u + phase * 1.0;
+
+            float strandA = p + W * 1.15 * sin(q - phase);
+            float strandB = q + W * 1.15 * cos(p + phase);
+
+            float overUnder = 0.5 + 0.5 * sin(strandA - strandB + phase);
+            float ribbonA = pow(1.0 - abs(sin(0.5 * strandA)), sharp * 0.85);
+            float ribbonB = pow(1.0 - abs(sin(0.5 * strandB)), sharp * 0.85);
+            float torusTube = 0.5 + 0.5 * cos(2.0 * u - phase * 2.0);
+
+            float braid = mix(ribbonA * 0.45 + ribbonB, ribbonA + ribbonB * 0.45, overUnder);
+            float body = 0.5 + 0.5 * cos(strandA) * 0.5 + 0.5 * cos(strandB) * 0.5;
+
+            float colorT = 0.38 * body + 0.32 * overUnder + 0.22 * torusTube + cShift;
+            vec3 col = palette(colorT, u_palette);
+
+            col *= (0.14 + 0.72 * body + 0.35 * torusTube);
+            col += vec3(0.92, 0.97, 1.0) * braid * 0.65 * filGain;
+
+            float centerDim = smoothstep(0.0, 0.09, r);
+            float eye = exp(-r * 8.0);
+            col = col * (0.22 + 0.78 * centerDim) + palette(0.4 - cShift, u_palette) * eye * 0.65;
+            return col;
+          }
+
+          // --- MODES 14..23: Classic & Pure Mathematical Spirals ---
+          {
+            float arg = 0.0;
+            if (u_mode < 14.5) {
+              // 14: Archimedean (r = a + b*theta)
+              arg = N * theta + K * (r * 4.2) - phase;
+            } else if (u_mode < 15.5) {
+              // 15: Logarithmic / Spira Mirabilis (r = a * e^(b*theta))
+              arg = N * theta + K * (logR * 1.45) - phase;
+            } else if (u_mode < 16.5) {
+              // 16: Hyperbolic / Reciprocal (r = a / theta)
+              arg = N * theta + K * (1.25 / (r + 0.14)) - phase;
+            } else if (u_mode < 17.5) {
+              // 17: Lituus (r^2 * theta = a^2)
+              arg = N * theta + K * (0.90 / (r * r + 0.09)) - phase;
+            } else if (u_mode < 18.5) {
+              // 18: Fermat Parabolic Pure (r = +-a*sqrt(theta))
+              arg = N * theta + K * (sqrt(r) * 5.6) - phase;
+            } else if (u_mode < 19.5) {
+              // 19: Galilean (r = a*theta^2 - b)
+              arg = N * theta + K * (r * r * 2.4) - phase;
+            } else if (u_mode < 20.5) {
+              // 20: Euler / Clothoid Cornu Wave
+              arg = N * theta + K * (r * 3.1 + 1.25 * sin(r * 3.8 - phase)) - phase;
+            } else if (u_mode < 21.5) {
+              // 21: Polygonal / Theodorus
+              float sides = max(3.0, N);
+              float sector = TAU / sides;
+              float localA = mod(theta + PI, sector) - 0.5 * sector;
+              float rPoly = r * cos(localA);
+              arg = N * theta + K * (rPoly * 5.0) - phase;
+            } else if (u_mode < 22.5) {
+              // 22: Op-Art Concentric Ripple
+              arg = K * (r * 5.2) - phase + W * 1.4 * cos(N * theta);
+            } else {
+              // 23: Rhodonea / Rose Spiral
+              arg = N * theta + K * (r * 3.4 + 0.45 * W * cos(N * theta - phase)) - phase;
+            }
+
+            if (W > 0.01 && u_mode < 21.5) {
+              arg += W * 0.75 * sin(K * r * 2.0 - phase);
+            }
+
+            float wave = 0.5 + 0.5 * cos(arg);
+            float edge = mix(0.48, 0.025, clamp((u_sharpness - 0.2) / 1.8, 0.0, 1.0));
+            float band = smoothstep(0.5 - edge, 0.5 + edge, wave);
+
+            if (u_useCustomCol > 0.5) {
+              return mix(u_bgCol, u_fgCol, band);
+            }
+            if (u_palette > 2.5 && u_palette < 3.5) {
+              return vec3(band * 0.96, band * 0.97, band);
+            }
+            vec3 pCol = palette(band * 0.62 + r * 0.14 - cShift, u_palette);
+            return pCol * mix(0.06, 1.15, band);
+          }
+        }
+
+        void main() {
+          vec2 uv = (gl_FragCoord.xy - 0.5 * u_res.xy) / min(u_res.x, u_res.y);
+          uv *= (2.05 / max(u_zoom, 0.1));
+          float rotA = TAU * u_tau * floor(u_rotation + 0.5);
+          float cRot = cos(rotA), sRot = sin(rotA);
+          uv = mat2(cRot, -sRot, sRot, cRot) * uv;
+
+          vec3 col;
+          if ((u_palette > 2.5 && u_palette < 3.5) || u_dispersion < 0.01) {
+            col = evalSpiral(uv);
+          } else {
+            float disp = 0.0065 * u_dispersion * (0.4 + 0.6 * length(uv));
+            vec2 dir = normalize(uv + vec2(1e-5));
+            float rCh = evalSpiral(uv + dir * disp).r;
+            float gCh = evalSpiral(uv).g;
+            float bCh = evalSpiral(uv - dir * disp).b;
+            col = vec3(rCh, gCh, bCh);
+          }
+
+          col *= u_exposure;
+          col = col / (1.0 + 0.32 * col);
+          col = pow(clamp(col, 0.0, 1.0), vec3(0.92));
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `;
+
+      let gl = null;
+      let program = null;
+      let uniforms = {};
+      let useWebGL = false;
+
+      function compileShader(glCtx, type, src) {
+        const s = glCtx.createShader(type);
+        glCtx.shaderSource(s, src);
+        glCtx.compileShader(s);
+        if (!glCtx.getShaderParameter(s, glCtx.COMPILE_STATUS)) {
+          console.error('Shader error:', glCtx.getShaderInfoLog(s));
+          glCtx.deleteShader(s);
+          return null;
+        }
+        return s;
+      }
+
+      function initWebGL() {
+        try {
+          gl = canvasGL.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true }) ||
+               canvasGL.getContext('experimental-webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true });
+          if (!gl) return false;
+
+          const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
+          const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
+          if (!vs || !fs) return false;
+
+          program = gl.createProgram();
+          gl.attachShader(program, vs);
+          gl.attachShader(program, fs);
+          gl.linkProgram(program);
+          if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+            console.error('Program link error:', gl.getProgramInfoLog(program));
+            return false;
+          }
+
+          const buf = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+            -1, -1,  1, -1, -1,  1,
+            -1,  1,  1, -1,  1,  1
+          ]), gl.STATIC_DRAW);
+
+          const posLoc = gl.getAttribLocation(program, 'a_pos');
+          gl.enableVertexAttribArray(posLoc);
+          gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+          gl.useProgram(program);
+          uniforms = {
+            res: gl.getUniformLocation(program, 'u_res'),
+            tau: gl.getUniformLocation(program, 'u_tau'),
+            arms: gl.getUniformLocation(program, 'u_arms'),
+            twist: gl.getUniformLocation(program, 'u_twist'),
+            warp: gl.getUniformLocation(program, 'u_warp'),
+            zoom: gl.getUniformLocation(program, 'u_zoom'),
+            harmonics: gl.getUniformLocation(program, 'u_harmonics'),
+            rotation: gl.getUniformLocation(program, 'u_rotation'),
+            sharpness: gl.getUniformLocation(program, 'u_sharpness'),
+            dispersion: gl.getUniformLocation(program, 'u_dispersion'),
+            colorCycle: gl.getUniformLocation(program, 'u_colorCycle'),
+            exposure: gl.getUniformLocation(program, 'u_exposure'),
+            mode: gl.getUniformLocation(program, 'u_mode'),
+            palette: gl.getUniformLocation(program, 'u_palette'),
+            pointer: gl.getUniformLocation(program, 'u_pointer'),
+            useCustomCol: gl.getUniformLocation(program, 'u_useCustomCol'),
+            fgCol: gl.getUniformLocation(program, 'u_fgCol'),
+            bgCol: gl.getUniformLocation(program, 'u_bgCol')
+          };
+
+          return true;
+        } catch (err) {
+          console.warn('WebGL unavailable:', err);
+          return false;
+        }
+      }
+
+      let customProgram = null;
+      let customUniforms = null;
+      let customJsFn = null;
+
+      function bindUniforms(w, h, tauVal) {
+        const useCustom = state.customActive && state.customType === 'field' && customProgram;
+        const prog = useCustom ? customProgram : program;
+        const u = useCustom ? customUniforms : uniforms;
+        gl.useProgram(prog);
+        gl.uniform2f(u.res, w, h);
+        gl.uniform1f(u.tau, tauVal);
+        gl.uniform1f(u.arms, state.arms);
+        gl.uniform1f(u.twist, state.twist);
+        gl.uniform1f(u.warp, state.warp);
+        gl.uniform1f(u.zoom, state.zoom);
+        gl.uniform1f(u.harmonics, state.harmonics);
+        gl.uniform1f(u.rotation, state.rotation);
+        gl.uniform1f(u.sharpness, state.sharpness);
+        gl.uniform1f(u.dispersion, state.dispersion);
+        gl.uniform1f(u.colorCycle, state.colorCycle);
+        gl.uniform1f(u.exposure, state.exposure);
+        if (u.mode) gl.uniform1f(u.mode, state.mode);
+        gl.uniform1f(u.palette, state.palette);
+        gl.uniform2f(u.pointer, state.pointerX, state.pointerY);
+        if (u.useCustomCol) gl.uniform1f(u.useCustomCol, state.useCustomColors ? 1.0 : 0.0);
+        if (u.fgCol) gl.uniform3f(u.fgCol, state.fgRGB[0], state.fgRGB[1], state.fgRGB[2]);
+        if (u.bgCol) gl.uniform3f(u.bgCol, state.bgRGB[0], state.bgRGB[1], state.bgRGB[2]);
+      }
+
+      function render2DFallback(ctx, w, h, tauVal) {
+        const cx = w * 0.5 + state.pointerX * Math.min(w, h) * 0.16;
+        const cy = h * 0.5 - state.pointerY * Math.min(w, h) * 0.16;
+        const maxR = Math.hypot(w, h) * 0.62 * state.zoom;
+        const phase = tauVal * Math.PI * 2 * state.harmonics;
+
+        ctx.fillStyle = '#05060a';
+        ctx.fillRect(0, 0, w, h);
+
+        const N = state.arms;
+        const K = state.twist || 1;
+        const ptsPerArm = 90;
+
+        for (let arm = 0; arm < N; arm++) {
+          const baseAngle = (arm / N) * Math.PI * 2;
+          ctx.beginPath();
+          for (let i = 0; i <= ptsPerArm; i++) {
+            const t = i / ptsPerArm;
+            const logR = -4.2 + t * 4.5 + (tauVal * (2 * Math.PI / Math.max(1, Math.abs(K)))) % 1.0;
+            const r = Math.exp(logR - 0.35) * maxR;
+            const theta = baseAngle + K * logR * 0.45 + phase + state.warp * Math.sin(t * Math.PI * 4 - phase);
+            const x = cx + Math.cos(theta) * r;
+            const y = cy + Math.sin(theta) * r;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = samplePaletteRGB(arm / N + tauVal * state.colorCycle, state.palette, 0.78);
+          ctx.lineWidth = 1.2 + state.sharpness;
+          ctx.stroke();
+        }
+      }
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+        const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+        if (canvasGL.width !== w || canvasGL.height !== h) {
+          canvasGL.width = w;
+          canvasGL.height = h;
+        }
+        if (canvas2D.width !== w || canvas2D.height !== h) {
+          canvas2D.width = w;
+          canvas2D.height = h;
+        }
+        if (canvasOverlay.width !== w || canvasOverlay.height !== h) {
+          canvasOverlay.width = w;
+          canvasOverlay.height = h;
+        }
+        if (useWebGL && gl) {
+          gl.viewport(0, 0, w, h);
+        }
+      }
+
+
+      function buildCustomFragSource(userBody) {
+        return `
+        precision highp float;
+        uniform vec2 u_res;
+        uniform float u_tau;
+        uniform float u_arms;
+        uniform float u_twist;
+        uniform float u_warp;
+        uniform float u_zoom;
+        uniform float u_harmonics;
+        uniform float u_rotation;
+        uniform float u_sharpness;
+        uniform float u_dispersion;
+        uniform float u_colorCycle;
+        uniform float u_exposure;
+        uniform float u_palette;
+        uniform vec2 u_pointer;
+        const float PI = 3.14159265359;
+        const float TAU = 6.28318530718;
+        const float PHI = 1.61803398875;
+
+        vec3 palette(float t, float idx) {
+          vec3 a, b, c, d;
+          if (idx < 0.5) { a = vec3(0.18,0.22,0.34); b = vec3(0.45,0.42,0.48); c = vec3(1.0); d = vec3(0.58,0.72,0.88); }
+          else if (idx < 1.5) { a = vec3(0.28,0.14,0.08); b = vec3(0.55,0.40,0.22); c = vec3(1.0,0.9,0.75); d = vec3(0.02,0.14,0.28); }
+          else if (idx < 2.5) { a = vec3(0.10,0.26,0.30); b = vec3(0.32,0.48,0.46); c = vec3(1.0,1.0,0.9); d = vec3(0.36,0.52,0.74); }
+          else if (idx < 3.5) { float l = smoothstep(0.08,0.92,0.5+0.5*cos(TAU*t)); return vec3(l*0.96,l*0.97,l); }
+          else if (idx < 4.5) { a = vec3(0.38,0.34,0.40); b = vec3(0.52,0.48,0.50); c = vec3(1.0); d = vec3(0.0,0.33,0.67); }
+          else if (idx < 5.5) { a = vec3(0.24,0.10,0.32); b = vec3(0.55,0.38,0.58); c = vec3(1.0); d = vec3(0.82,0.32,0.55); }
+          else { float m = 0.5+0.5*cos(TAU*t); return vec3(0.12,0.16,0.22)+vec3(0.75,0.82,0.90)*m*0.65+vec3(0.95,0.98,1.0)*pow(m,2.2)*0.45; }
+          return clamp(a + b * cos(TAU * (c * t + d)), 0.0, 1.0);
+        }
+        vec2 cmul(vec2 a, vec2 b) { return vec2(a.x*b.x - a.y*b.y, a.x*b.y + a.y*b.x); }
+        vec2 cdiv(vec2 a, vec2 b) { float dn = max(dot(b,b), 1e-6); return vec2(a.x*b.x + a.y*b.y, a.y*b.x - a.x*b.y)/dn; }
+
+        vec3 evalCustom(vec2 uv) {
+          float H = floor(u_harmonics + 0.5);
+          float phase = TAU * u_tau * H;
+          float cShift = u_tau * floor(u_colorCycle + 0.5);
+          float N = floor(u_arms + 0.5);
+          float K = floor(u_twist + 0.5);
+          float W = u_warp;
+          float sharp = mix(2.2, 8.5, clamp((u_sharpness - 0.2) / 1.8, 0.0, 1.0));
+          vec2 z = uv - u_pointer * 0.38;
+          float r = length(z);
+          float logR = log(max(r, 1e-4));
+          float theta = atan(z.y, z.x);
+          ${userBody}
+        }
+
+        void main() {
+          vec2 uv = (gl_FragCoord.xy - 0.5 * u_res.xy) / min(u_res.x, u_res.y);
+          uv *= (2.05 / max(u_zoom, 0.1));
+          float rotA = TAU * u_tau * floor(u_rotation + 0.5);
+          float cRot = cos(rotA), sRot = sin(rotA);
+          uv = mat2(cRot, -sRot, sRot, cRot) * uv;
+          vec3 col = evalCustom(uv) * u_exposure;
+          col = col / (1.0 + 0.32 * col);
+          col = pow(clamp(col, 0.0, 1.0), vec3(0.92));
+          gl_FragColor = vec4(col, 1.0);
+        }`;
+      }
+
+
+      function compileCustomFromConfig(type, code) {
+        if (type === 'particle') {
+          try {
+            customJsFn = new Function(
+              'ctx','w','h','cx','cy','scale','tau','phase','N','K','W','Z','H','sharp','exp','pal','noise4D','hash1','color','px','py',
+              code
+            );
+            state.customActive = true;
+            state.customType = 'particle';
+            return true;
+          } catch (err) {
+            console.error('Custom JS error:', err);
+            return false;
+          }
+        } else if (useWebGL && gl) {
+          const src = buildCustomFragSource(code);
+          const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
+          const fs = compileShader(gl, gl.FRAGMENT_SHADER, src);
+          if (!vs || !fs) return false;
+          const prog = gl.createProgram();
+          gl.attachShader(prog, vs);
+          gl.attachShader(prog, fs);
+          gl.linkProgram(prog);
+          if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+          if (customProgram) gl.deleteProgram(customProgram);
+          customProgram = prog;
+          customUniforms = {
+            res: gl.getUniformLocation(prog, 'u_res'),
+            tau: gl.getUniformLocation(prog, 'u_tau'),
+            arms: gl.getUniformLocation(prog, 'u_arms'),
+            twist: gl.getUniformLocation(prog, 'u_twist'),
+            warp: gl.getUniformLocation(prog, 'u_warp'),
+            zoom: gl.getUniformLocation(prog, 'u_zoom'),
+            harmonics: gl.getUniformLocation(prog, 'u_harmonics'),
+            rotation: gl.getUniformLocation(prog, 'u_rotation'),
+            sharpness: gl.getUniformLocation(prog, 'u_sharpness'),
+            dispersion: gl.getUniformLocation(prog, 'u_dispersion'),
+            colorCycle: gl.getUniformLocation(prog, 'u_colorCycle'),
+            exposure: gl.getUniformLocation(prog, 'u_exposure'),
+            palette: gl.getUniformLocation(prog, 'u_palette'),
+            pointer: gl.getUniformLocation(prog, 'u_pointer'),
+            useCustomCol: gl.getUniformLocation(prog, 'u_useCustomCol'),
+            fgCol: gl.getUniformLocation(prog, 'u_fgCol'),
+            bgCol: gl.getUniformLocation(prog, 'u_bgCol')
+          };
+          state.customActive = true;
+          state.customType = 'field';
+          return true;
+        }
+        return false;
+      }
+
+      function loadGoogleFont(name) {
+        const clean = (name || '').trim();
+        state.txtGoogleFont = clean;
+        const existing = document.getElementById('hyperlog-gfont-link');
+        if (!clean) {
+          if (existing) existing.remove();
+          cueCacheKey = '';
+          return;
+        }
+        const fam = encodeURIComponent(clean).replace(/%20/g, '+');
+        let link = existing;
+        if (!link) {
+          link = document.createElement('link');
+          link.id = 'hyperlog-gfont-link';
+          link.rel = 'stylesheet';
+          document.head.appendChild(link);
+        }
+        link.href = `https://fonts.googleapis.com/css2?family=${fam}:wght@400;700;900&display=swap`;
+        if (document.fonts && document.fonts.load) {
+          document.fonts.load(`700 48px "${clean}"`).then(() => { cueCacheKey = ''; }).catch(() => {});
+        }
+      }
+
+      function getTxtFontStack(fontPx) {
+        if (state.txtGoogleFont) {
+          const safeName = state.txtGoogleFont.replace(/"/g, '');
+          return `700 ${fontPx}px "${safeName}", -apple-system, BlinkMacSystemFont, sans-serif`;
+        }
+        if (state.txtFont === 'impact') return `900 ${fontPx}px Impact, "Arial Black", sans-serif`;
+        if (state.txtFont === 'serif') return `700 ${fontPx}px Georgia, "Times New Roman", serif`;
+        if (state.txtFont === 'mono') return `700 ${fontPx}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+        return `700 ${fontPx}px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
+      }
+
+      function splitLineInHalf(ctx, line, maxW, depth) {
+        const trimmed = line.trim();
+        if (!trimmed) return [];
+        if (depth >= 5 || ctx.measureText(trimmed).width <= maxW) return [trimmed];
+        const words = trimmed.split(/\s+/);
+        if (words.length <= 1) return [trimmed];
+        const target = trimmed.length / 2;
+        let bestIdx = Math.floor(words.length / 2);
+        let bestDiff = Infinity;
+        let acc = 0;
+        for (let i = 1; i < words.length; i++) {
+          acc += words[i - 1].length + 1;
+          const diff = Math.abs(acc - target);
+          if (diff < bestDiff) { bestDiff = diff; bestIdx = i; }
+        }
+        return [
+          ...splitLineInHalf(ctx, words.slice(0, bestIdx).join(' '), maxW, depth + 1),
+          ...splitLineInHalf(ctx, words.slice(bestIdx).join(' '), maxW, depth + 1)
+        ];
+      }
+
+      function buildTimelineCues(ctx, w, fontPx) {
+        const key = `${state.txtText}|${state.txtUnit}|${state.txtAutoSplit}|${fontPx}|${state.txtFont}|${state.txtGoogleFont}|${Math.round(w)}`;
+        if (key === cueCacheKey) return cachedCues;
+        cueCacheKey = key;
+        const maxW = Math.max(80, w * 0.86);
+        const cues = [];
+        if (state.txtUnit === 'word') {
+          const words = state.txtText.trim().split(/\s+/).filter(Boolean);
+          for (let i = 0; i < words.length; i++) cues.push(words[i]);
+        } else {
+          const rawLines = state.txtText.split('\n').map((s) => s.trim()).filter(Boolean);
+          for (let i = 0; i < rawLines.length; i++) {
+            if (state.txtAutoSplit) {
+              const parts = splitLineInHalf(ctx, rawLines[i], maxW, 0);
+              for (let j = 0; j < parts.length; j++) cues.push(parts[j]);
+            } else {
+              cues.push(rawLines[i]);
+            }
+          }
+        }
+        cachedCues = cues;
+        lastRandomPass = -1;
+        return cues;
+      }
+
+      function getShuffledOrder(len, pass) {
+        if (randomOrder.length === len && lastRandomPass === pass) return randomOrder;
+        lastRandomPass = pass;
+        const arr = Array.from({ length: len }, (_, i) => i);
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+        }
+        randomOrder = arr;
+        return randomOrder;
+      }
+
+      function syncLiveMediaElements() {
+        const minDim = Math.min(window.innerWidth || 720, window.innerHeight || 720);
+        if (state.imgEnabled && state.imgUrl) {
+          liveImgEl.style.display = 'block';
+          const px = Math.round(minDim * (state.imgScale / 100));
+          liveImgEl.style.maxWidth = `${px}px`;
+          liveImgEl.style.maxHeight = `${px}px`;
+          liveImgEl.style.left = `${state.imgX}%`;
+          liveImgEl.style.top = `${state.imgY}%`;
+          liveImgEl.style.opacity = String(state.imgAlpha / 100);
+          liveImgEl.style.mixBlendMode = state.imgBlend === 'source-over' ? 'normal' : state.imgBlend;
+        } else {
+          liveImgEl.style.display = 'none';
+        }
+
+        if (state.vidEnabled && state.vidUrl) {
+          liveVidEl.style.display = 'block';
+          const px = Math.round(minDim * (state.vidScale / 100));
+          liveVidEl.style.maxWidth = `${px}px`;
+          liveVidEl.style.maxHeight = `${px}px`;
+          liveVidEl.style.left = `${state.vidX}%`;
+          liveVidEl.style.top = `${state.vidY}%`;
+          liveVidEl.style.opacity = String(state.vidAlpha / 100);
+          liveVidEl.style.mixBlendMode = state.vidBlend || 'normal';
+          liveVidEl.muted = state.vidMuted || globalMuted;
+          liveVidEl.loop = state.vidLoop;
+          liveVidEl.volume = state.vidVol / 100;
+        } else {
+          liveVidEl.style.display = 'none';
+        }
+
+        liveAudioEl.loop = state.audLoop;
+        liveAudioEl.muted = globalMuted;
+        liveAudioEl.volume = state.audVol / 100;
+
+        const hasSound = (state.vidEnabled && !!state.vidUrl && !state.vidMuted) || (state.audPlaying && !!state.audUrl);
+        btnMute.style.display = hasSound ? 'inline-flex' : 'none';
+        btnMute.textContent = globalMuted ? 'Unmute' : 'Mute';
+      }
+
+      function tryPlay(el) {
+        if (!el || !el.src) return;
+        const p = el.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => { unlockMediaBtn.style.display = 'inline-flex'; });
+        }
+      }
+
+      unlockMediaBtn.addEventListener('click', () => {
+        unlockMediaBtn.style.display = 'none';
+        if (state.vidEnabled && liveVidEl.src) liveVidEl.play().catch(() => {});
+        if (state.audPlaying && liveAudioEl.src) liveAudioEl.play().catch(() => {});
+      });
+
+      function isFlashVisible(frameIdx, onF, offF) {
+        if (offF <= 0) return true;
+        return (frameIdx % Math.max(1, onF + offF)) < onF;
+      }
+
+      function drawTextOverlay(ctx, w, h, frameIdx) {
+        if (!state.txtEnabled || !state.txtText.trim()) return;
+        const minDim = Math.min(w, h);
+        const fontPx = Math.max(8, Math.round(state.txtSize * (minDim / 720)));
+        const fontStack = getTxtFontStack(fontPx);
+
+        if (state.txtMode === 'timeline') {
+          ctx.save();
+          ctx.font = fontStack;
+          const cues = buildTimelineCues(ctx, w, fontPx);
+          if (cues.length > 0) {
+            const dur = Math.max(0.1, state.txtDuration);
+            const gap = Math.max(0, state.txtGap);
+            const slotLen = dur + gap;
+            const slotIdx = Math.floor(scriptElapsed / slotLen);
+            const inSlot = scriptElapsed - slotIdx * slotLen;
+            if (inSlot <= dur) {
+              const pass = Math.floor(slotIdx / cues.length);
+              const posInPass = slotIdx % cues.length;
+              const cueIdx = state.txtRandom ? getShuffledOrder(cues.length, pass)[posInPass] : posInPass;
+              ctx.globalAlpha = state.txtAlpha / 100;
+              ctx.fillStyle = state.txtColor;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              if (state.txtShadow) {
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+                ctx.shadowBlur = Math.max(4, fontPx * 0.24);
+                ctx.shadowOffsetY = Math.max(1, fontPx * 0.04);
+              }
+              ctx.fillText(cues[cueIdx], (state.txtX / 100) * w, (state.txtY / 100) * h);
+            }
+          }
+          ctx.restore();
+        } else if (isFlashVisible(frameIdx, state.txtOn, state.txtOff)) {
+          ctx.save();
+          ctx.globalAlpha = state.txtAlpha / 100;
+          ctx.font = fontStack;
+          ctx.fillStyle = state.txtColor;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          if (state.txtShadow) {
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.82)';
+            ctx.shadowBlur = Math.max(4, fontPx * 0.22);
+            ctx.shadowOffsetY = Math.max(1, fontPx * 0.04);
+          }
+          const lines = state.txtText.split('\n');
+          const lineH = fontPx * 1.18;
+          const baseX = (state.txtX / 100) * w;
+          const baseY = (state.txtY / 100) * h - ((lines.length - 1) * lineH) * 0.5;
+          for (let i = 0; i < lines.length; i++) {
+            ctx.fillText(lines[i], baseX, baseY + i * lineH);
+          }
+          ctx.restore();
+        }
+      }
+
+      function fromUrlSafeBase64(b64) {
+        let std = b64.replace(/-/g, '+').replace(/_/g, '/');
+        while (std.length % 4) std += '=';
+        const bin = atob(std);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder().decode(bytes);
+      }
+
+      function parseConfigInput(raw) {
+        const s = (raw || '').trim();
+        if (!s) return null;
+        try {
+          if (s.includes('#cfg=')) return JSON.parse(fromUrlSafeBase64(s.split('#cfg=')[1].split('&')[0]));
+          if (s.startsWith('HYPERLOG1:')) return JSON.parse(fromUrlSafeBase64(s.slice(10).trim()));
+          if (s.startsWith('{')) return JSON.parse(s);
+          return JSON.parse(fromUrlSafeBase64(s));
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function applyConfig(cfg) {
+        if (!cfg || typeof cfg !== 'object') return false;
+        if (typeof cfg.mode === 'number' && cfg.mode >= 0 && cfg.mode < MODE_INFO.length) state.mode = cfg.mode;
+        if (typeof cfg.arms === 'number') state.arms = cfg.arms;
+        if (typeof cfg.twist === 'number') state.twist = cfg.twist;
+        if (typeof cfg.period === 'number') state.period = cfg.period;
+        if (typeof cfg.warp === 'number') state.warp = cfg.warp;
+        if (typeof cfg.zoom === 'number') state.zoom = cfg.zoom;
+        if (typeof cfg.harmonics === 'number') state.harmonics = cfg.harmonics;
+        if (typeof cfg.rotation === 'number') state.rotation = cfg.rotation;
+        if (typeof cfg.sharpness === 'number') state.sharpness = cfg.sharpness;
+        if (typeof cfg.dispersion === 'number') state.dispersion = cfg.dispersion;
+        if (typeof cfg.colorCycle === 'number') state.colorCycle = cfg.colorCycle;
+        if (typeof cfg.exposure === 'number') state.exposure = cfg.exposure;
+        if (typeof cfg.palette === 'number') state.palette = cfg.palette;
+        if (typeof cfg.reverse === 'boolean') state.reverse = cfg.reverse;
+        if (typeof cfg.pointerEnabled === 'boolean') state.pointerEnabled = cfg.pointerEnabled;
+        if (typeof cfg.useCustomColors === 'boolean') state.useCustomColors = cfg.useCustomColors;
+        if (typeof cfg.fgHex === 'string') { state.fgHex = cfg.fgHex; state.fgRGB = hexToRgb01(cfg.fgHex); }
+        if (typeof cfg.bgHex === 'string') { state.bgHex = cfg.bgHex; state.bgRGB = hexToRgb01(cfg.bgHex); }
+
+        if (cfg.customActive && typeof cfg.customCode === 'string' && cfg.customCode.trim()) {
+          compileCustomFromConfig(cfg.customType || 'particle', cfg.customCode);
+        } else {
+          state.customActive = false;
+        }
+
+        if (cfg.txt && typeof cfg.txt === 'object') {
+          const t = cfg.txt;
+          state.txtEnabled = !!t.enabled;
+          state.txtMode = t.mode === 'static' ? 'static' : 'timeline';
+          state.txtUnit = t.unit === 'word' ? 'word' : 'line';
+          state.txtDuration = typeof t.dur === 'number' ? Math.max(0.1, t.dur) : 1.6;
+          state.txtGap = typeof t.gap === 'number' ? Math.max(0, t.gap) : 0.35;
+          state.txtRandom = !!t.random;
+          state.txtAutoSplit = t.autoSplit !== false;
+          state.txtText = typeof t.text === 'string' ? t.text : '';
+          state.txtColor = typeof t.color === 'string' ? t.color : '#ffffff';
+          state.txtFont = typeof t.font === 'string' ? t.font : 'sans';
+          state.txtShadow = t.shadow !== false;
+          state.txtAlpha = typeof t.alpha === 'number' ? t.alpha : 90;
+          state.txtSize = typeof t.size === 'number' ? t.size : 56;
+          state.txtX = typeof t.x === 'number' ? t.x : 50;
+          state.txtY = typeof t.y === 'number' ? t.y : 50;
+          state.txtOn = typeof t.on === 'number' ? t.on : 4;
+          state.txtOff = typeof t.off === 'number' ? t.off : 0;
+          loadGoogleFont(typeof t.gfont === 'string' ? t.gfont : '');
+        } else {
+          state.txtEnabled = false;
+        }
+
+        if (cfg.img && typeof cfg.img === 'object' && cfg.img.url) {
+          state.imgUrl = cfg.img.url;
+          state.imgEnabled = cfg.img.enabled !== false;
+          state.imgBlend = cfg.img.blend || 'source-over';
+          state.imgAlpha = typeof cfg.img.alpha === 'number' ? cfg.img.alpha : 80;
+          state.imgScale = typeof cfg.img.scale === 'number' ? cfg.img.scale : 45;
+          state.imgX = typeof cfg.img.x === 'number' ? cfg.img.x : 50;
+          state.imgY = typeof cfg.img.y === 'number' ? cfg.img.y : 50;
+          liveImgEl.src = state.imgUrl;
+        } else {
+          state.imgEnabled = false;
+          state.imgUrl = '';
+          liveImgEl.removeAttribute('src');
+        }
+
+        if (cfg.vid && typeof cfg.vid === 'object' && cfg.vid.url) {
+          state.vidUrl = cfg.vid.url;
+          state.vidEnabled = cfg.vid.enabled !== false;
+          state.vidBlend = cfg.vid.blend || 'normal';
+          state.vidAlpha = typeof cfg.vid.alpha === 'number' ? cfg.vid.alpha : 75;
+          state.vidScale = typeof cfg.vid.scale === 'number' ? cfg.vid.scale : 70;
+          state.vidX = typeof cfg.vid.x === 'number' ? cfg.vid.x : 50;
+          state.vidY = typeof cfg.vid.y === 'number' ? cfg.vid.y : 50;
+          state.vidMuted = cfg.vid.muted !== false;
+          state.vidLoop = cfg.vid.loop !== false;
+          state.vidVol = typeof cfg.vid.vol === 'number' ? cfg.vid.vol : 80;
+          liveVidEl.src = state.vidUrl;
+          if (state.vidEnabled) tryPlay(liveVidEl);
+        } else {
+          state.vidEnabled = false;
+          state.vidUrl = '';
+          liveVidEl.pause();
+          liveVidEl.removeAttribute('src');
+        }
+
+        if (cfg.aud && typeof cfg.aud === 'object' && cfg.aud.url) {
+          state.audUrl = cfg.aud.url;
+          state.audLoop = cfg.aud.loop !== false;
+          state.audVol = typeof cfg.aud.vol === 'number' ? cfg.aud.vol : 80;
+          state.audPlaying = cfg.aud.playing !== false;
+          liveAudioEl.src = state.audUrl;
+          if (state.audPlaying) tryPlay(liveAudioEl);
+        } else {
+          state.audPlaying = false;
+          state.audUrl = '';
+          liveAudioEl.pause();
+          liveAudioEl.removeAttribute('src');
+        }
+
+        scriptElapsed = 0;
+        cueCacheKey = '';
+        lastRandomPass = -1;
+        syncEngineVisibility();
+        syncLiveMediaElements();
+        loaderBackdrop.classList.add('hidden');
+        return true;
+      }
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+        const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+        canvasGL.width = w; canvasGL.height = h;
+        canvas2D.width = w; canvas2D.height = h;
+        canvasOverlay.width = w; canvasOverlay.height = h;
+        if (gl) gl.viewport(0, 0, w, h);
+        cueCacheKey = '';
+        syncLiveMediaElements();
+      }
+
+      function frame(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        state.pointerX += (state.targetX - state.pointerX) * Math.min(1, dt * 6.5);
+        state.pointerY += (state.targetY - state.pointerY) * Math.min(1, dt * 6.5);
+
+        if (!state.paused) {
+          const dir = state.reverse ? -1 : 1;
+          state.tau = (state.tau + dir * (dt / state.period)) % 1;
+          if (state.tau < 0) state.tau += 1;
+          scriptElapsed += dt;
+        }
+
+        if (isParticleMode()) {
+          renderParticleFrame(ctx2DStage, canvas2D.width, canvas2D.height, state.tau, false);
+        } else if (useWebGL && gl) {
+          bindUniforms(canvasGL.width, canvasGL.height, state.tau);
+          gl.drawArrays(gl.TRIANGLES, 0, 6);
+        } else {
+          canvasGL.style.display = 'none';
+          canvas2D.style.display = 'block';
+          render2DFallback(ctx2DStage, canvas2D.width, canvas2D.height, state.tau);
+        }
+
+        ctxOverlay.clearRect(0, 0, canvasOverlay.width, canvasOverlay.height);
+        drawTextOverlay(ctxOverlay, canvasOverlay.width, canvasOverlay.height, Math.floor(state.tau * 100));
+
+        rafId = requestAnimationFrame(frame);
+      }
+
+      function bumpControls() {
+        viewerControls.classList.remove('idle');
+        if (idleTimer) clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+          if (loaderBackdrop.classList.contains('hidden')) {
+            viewerControls.classList.add('idle');
+          }
+        }, 2800);
+      }
+
+      window.addEventListener('pointermove', (e) => {
+        bumpControls();
+        if (!state.pointerEnabled) { state.targetX = 0; state.targetY = 0; return; }
+        state.targetX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+        state.targetY = -(e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+      });
+      window.addEventListener('pointerdown', bumpControls);
+
+      btnPause.addEventListener('click', () => {
+        state.paused = !state.paused;
+        btnPause.textContent = state.paused ? 'Play' : 'Pause';
+        if (state.paused) {
+          if (liveVidEl.src) liveVidEl.pause();
+          if (liveAudioEl.src) liveAudioEl.pause();
+        } else {
+          if (state.vidEnabled && liveVidEl.src) tryPlay(liveVidEl);
+          if (state.audPlaying && liveAudioEl.src) tryPlay(liveAudioEl);
+        }
+      });
+
+      btnMute.addEventListener('click', () => {
+        globalMuted = !globalMuted;
+        syncLiveMediaElements();
+      });
+
+      btnFullscreen.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen && document.exitFullscreen().catch(() => {});
+        }
+      });
+
+      btnOpenLoader.addEventListener('click', () => {
+        loaderBackdrop.classList.remove('hidden');
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (!loaderBackdrop.classList.contains('hidden')) return;
+        if (e.code === 'Space') { e.preventDefault(); btnPause.click(); }
+        if (e.key === 'f' || e.key === 'F') btnFullscreen.click();
+      });
+
+      loaderPlayBtn.addEventListener('click', () => {
+        const parsed = parseConfigInput(loaderInput.value);
+        if (parsed && applyConfig(parsed)) {
+          loaderStatus.classList.remove('err');
+          loaderStatus.textContent = 'Loaded!';
+        } else {
+          loaderStatus.classList.add('err');
+          loaderStatus.textContent = 'Could not parse config — paste a #cfg= link, HYPERLOG1: code, or valid JSON.';
+        }
+      });
+
+      async function handleJsonFile(file) {
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const parsed = parseConfigInput(text);
+          if (parsed && applyConfig(parsed)) {
+            loaderStatus.classList.remove('err');
+            loaderStatus.textContent = `Loaded ${file.name}`;
+          } else {
+            loaderStatus.classList.add('err');
+            loaderStatus.textContent = 'Invalid Hyperlog JSON file.';
+          }
+        } catch (_) {
+          loaderStatus.classList.add('err');
+          loaderStatus.textContent = 'Failed to read file.';
+        }
+      }
+
+      loaderFile.addEventListener('change', () => handleJsonFile(loaderFile.files && loaderFile.files[0]));
+
+      window.addEventListener('dragover', (e) => e.preventDefault());
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleJsonFile(file);
+      });
+
+      async function autoLoadFromUrl() {
+        try {
+          const hash = window.location.hash || '';
+          if (hash.includes('cfg=')) {
+            const parsed = parseConfigInput(hash);
+            if (parsed && applyConfig(parsed)) return true;
+          }
+          const params = new URLSearchParams(window.location.search || '');
+          const cfgUrl = params.get('config');
+          if (cfgUrl) {
+            loaderStatus.textContent = 'Loading remote configuration…';
+            const resp = await fetch(cfgUrl);
+            if (resp.ok) {
+              const json = await resp.json();
+              if (applyConfig(json)) return true;
+            }
+            loaderStatus.classList.add('err');
+            loaderStatus.textContent = 'Could not load remote ?config= JSON URL.';
+          }
+        } catch (_) {}
+        return false;
+      }
+
+      window.addEventListener('resize', resize);
+
+      async function start() {
+        useWebGL = initWebGL();
+        resize();
+        syncEngineVisibility();
+        await autoLoadFromUrl();
+        bumpControls();
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(frame);
+      }
+
+      window.addEventListener('load', start);
+      if (document.readyState === 'complete') start();
+    })();
+  </script>
+</body>
+</html>

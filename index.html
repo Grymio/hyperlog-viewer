@@ -1909,23 +1909,150 @@
         }
       }
 
-      function fromUrlSafeBase64(b64) {
+      function urlSafeBase64ToBytes(b64) {
         let std = b64.replace(/-/g, '+').replace(/_/g, '/');
         while (std.length % 4) std += '=';
         const bin = atob(std);
         const bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        return new TextDecoder().decode(bytes);
+        return bytes;
       }
 
-      function parseConfigInput(raw) {
+      function fromUrlSafeBase64(b64) {
+        return new TextDecoder().decode(urlSafeBase64ToBytes(b64));
+      }
+
+      async function inflateBytes(bytes) {
+        if (typeof DecompressionStream === 'undefined') return null;
+        try {
+          const ds = new DecompressionStream('deflate-raw');
+          const writer = ds.writable.getWriter();
+          writer.write(bytes);
+          writer.close();
+          const buf = await new Response(ds.readable).arrayBuffer();
+          return new Uint8Array(buf);
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function expandCompactConfig(o) {
+        if (!o || typeof o !== 'object') return null;
+        if (typeof o.v === 'number' || typeof o.mode === 'number') return o;
+        const mode = (typeof o.m === 'number' && o.m >= 0 && o.m < MODE_INFO.length) ? o.m : 0;
+        const def = (MODE_INFO[mode] && MODE_INFO[mode].defaults) || {};
+        const cfg = {
+          v: 1,
+          mode,
+          arms: o.a !== undefined ? o.a : def.arms,
+          twist: o.t !== undefined ? o.t : def.twist,
+          period: o.p !== undefined ? o.p : def.period,
+          warp: o.w !== undefined ? o.w : def.warp,
+          zoom: o.z !== undefined ? o.z : def.zoom,
+          harmonics: o.h !== undefined ? o.h : def.harmonics,
+          rotation: o.r !== undefined ? o.r : 0,
+          sharpness: o.s !== undefined ? o.s : def.sharpness,
+          dispersion: o.d !== undefined ? o.d : def.dispersion,
+          colorCycle: o.c !== undefined ? o.c : def.colorCycle,
+          exposure: o.e !== undefined ? o.e : def.exposure,
+          palette: o.l !== undefined ? o.l : def.palette,
+          reverse: !!o.rv,
+          pointerEnabled: o.pt !== 0,
+          useCustomColors: !!o.uc,
+          fgHex: o.fg || '#ffffff',
+          bgHex: o.bg || '#05060a',
+          customActive: false,
+          txt: { enabled: false },
+          img: { enabled: false, url: '' },
+          vid: { enabled: false, url: '' },
+          aud: { url: '', playing: false }
+        };
+        if (Array.isArray(o.C) && o.C.length >= 3) {
+          cfg.customActive = true;
+          cfg.customType = o.C[0] === 'f' ? 'field' : 'particle';
+          cfg.customName = o.C[1] || 'Shared Loop';
+          cfg.customCode = o.C[2];
+        }
+        if (o.T && typeof o.T === 'object') {
+          const T = o.T;
+          cfg.txt = {
+            enabled: true,
+            text: T.tx || '',
+            mode: T.md === 's' ? 'static' : 'timeline',
+            unit: T.u === 'w' ? 'word' : 'line',
+            dur: T.du !== undefined ? T.du : 1.6,
+            gap: T.g !== undefined ? T.g : 0.35,
+            random: !!T.rn,
+            autoSplit: T.as !== 0,
+            gfont: T.gf || '',
+            color: T.cl || '#ffffff',
+            font: T.fn || 'sans',
+            shadow: T.sh !== 0,
+            alpha: T.al !== undefined ? T.al : 90,
+            size: T.sz !== undefined ? T.sz : 56,
+            x: T.x !== undefined ? T.x : 50,
+            y: T.y !== undefined ? T.y : 50,
+            on: T.on !== undefined ? T.on : 4,
+            off: T.of !== undefined ? T.of : 0
+          };
+        }
+        if (o.I && o.I.u) {
+          cfg.img = {
+            enabled: true, url: o.I.u,
+            blend: o.I.b || 'source-over',
+            alpha: o.I.al !== undefined ? o.I.al : 80,
+            scale: o.I.sc !== undefined ? o.I.sc : 45,
+            x: o.I.x !== undefined ? o.I.x : 50,
+            y: o.I.y !== undefined ? o.I.y : 50
+          };
+        }
+        if (o.V && o.V.u) {
+          cfg.vid = {
+            enabled: true, url: o.V.u,
+            blend: o.V.b || 'normal',
+            alpha: o.V.al !== undefined ? o.V.al : 75,
+            scale: o.V.sc !== undefined ? o.V.sc : 70,
+            x: o.V.x !== undefined ? o.V.x : 50,
+            y: o.V.y !== undefined ? o.V.y : 50,
+            muted: o.V.mu !== 0,
+            loop: o.V.lp !== 0,
+            vol: o.V.vo !== undefined ? o.V.vo : 80
+          };
+        }
+        if (o.A && o.A.u) {
+          cfg.aud = {
+            url: o.A.u,
+            playing: o.A.pl !== 0,
+            loop: o.A.lp !== 0,
+            vol: o.A.vo !== undefined ? o.A.vo : 80
+          };
+        }
+        return cfg;
+      }
+
+      async function parseConfigInput(raw) {
         const s = (raw || '').trim();
         if (!s) return null;
         try {
-          if (s.includes('#cfg=')) return JSON.parse(fromUrlSafeBase64(s.split('#cfg=')[1].split('&')[0]));
-          if (s.startsWith('HYPERLOG1:')) return JSON.parse(fromUrlSafeBase64(s.slice(10).trim()));
-          if (s.startsWith('{')) return JSON.parse(s);
-          return JSON.parse(fromUrlSafeBase64(s));
+          if (s.includes('#z=')) {
+            const inflated = await inflateBytes(urlSafeBase64ToBytes(s.split('#z=')[1].split('&')[0]));
+            if (inflated) return expandCompactConfig(JSON.parse(new TextDecoder().decode(inflated)));
+          }
+          if (s.includes('#c=')) {
+            return expandCompactConfig(JSON.parse(fromUrlSafeBase64(s.split('#c=')[1].split('&')[0])));
+          }
+          if (s.includes('#cfg=')) {
+            return expandCompactConfig(JSON.parse(fromUrlSafeBase64(s.split('#cfg=')[1].split('&')[0])));
+          }
+          if (s.startsWith('HYPERLOG2:')) {
+            const inflated = await inflateBytes(urlSafeBase64ToBytes(s.slice(10).trim()));
+            if (inflated) return expandCompactConfig(JSON.parse(new TextDecoder().decode(inflated)));
+          }
+          if (s.startsWith('HYPERLOG1:')) {
+            return expandCompactConfig(JSON.parse(fromUrlSafeBase64(s.slice(10).trim())));
+          }
+          if (s.startsWith('{')) return expandCompactConfig(JSON.parse(s));
+          return expandCompactConfig(JSON.parse(fromUrlSafeBase64(s)));
         } catch (_) {
           return null;
         }
@@ -2136,8 +2263,8 @@
         if (e.key === 'f' || e.key === 'F') btnFullscreen.click();
       });
 
-      loaderPlayBtn.addEventListener('click', () => {
-        const parsed = parseConfigInput(loaderInput.value);
+      loaderPlayBtn.addEventListener('click', async () => {
+        const parsed = await parseConfigInput(loaderInput.value);
         if (parsed && applyConfig(parsed)) {
           loaderStatus.classList.remove('err');
           loaderStatus.textContent = 'Loaded!';
@@ -2151,7 +2278,7 @@
         if (!file) return;
         try {
           const text = await file.text();
-          const parsed = parseConfigInput(text);
+          const parsed = await parseConfigInput(text);
           if (parsed && applyConfig(parsed)) {
             loaderStatus.classList.remove('err');
             loaderStatus.textContent = `Loaded ${file.name}`;
@@ -2177,8 +2304,8 @@
       async function autoLoadFromUrl() {
         try {
           const hash = window.location.hash || '';
-          if (hash.includes('cfg=')) {
-            const parsed = parseConfigInput(hash);
+          if (hash.includes('z=') || hash.includes('c=') || hash.includes('cfg=')) {
+            const parsed = await parseConfigInput(hash);
             if (parsed && applyConfig(parsed)) return true;
           }
           const params = new URLSearchParams(window.location.search || '');
@@ -2188,7 +2315,7 @@
             const resp = await fetch(cfgUrl);
             if (resp.ok) {
               const json = await resp.json();
-              if (applyConfig(json)) return true;
+              if (applyConfig(expandCompactConfig(json))) return true;
             }
             loaderStatus.classList.add('err');
             loaderStatus.textContent = 'Could not load remote ?config= JSON URL.';

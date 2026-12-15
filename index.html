@@ -526,6 +526,11 @@
         c3RGB: [0.22, 0.74, 0.97],
         c4RGB: [0.75, 0.52, 0.99],
         customColCount: 2,
+        colorKeyCount: 2,
+        bg2Hex: '#05060a', fg2Hex: '#38bdf8', c3_2Hex: '#c084fc', c4_2Hex: '#f43f5e',
+        bg2RGB: [0.02, 0.024, 0.04], fg2RGB: [0.22, 0.74, 0.97], c3_2RGB: [0.75, 0.52, 0.99], c4_2RGB: [0.96, 0.25, 0.37],
+        bg3Hex: '#05060a', fg3Hex: '#f472b6', c3_3Hex: '#fbbf24', c4_3Hex: '#22d3ee',
+        bg3RGB: [0.02, 0.024, 0.04], fg3RGB: [0.96, 0.45, 0.71], c3_3RGB: [0.98, 0.75, 0.14], c4_3RGB: [0.13, 0.83, 0.93],
         colorAnimMode: 'static',
         colorAnimRate: 2,
         binEnabled: false,
@@ -661,20 +666,58 @@
         ];
       }
 
+      function hash01(seed) {
+        let h = (seed | 0) + 0x6d2b79f5;
+        h = Math.imul(h ^ (h >>> 15), h | 1);
+        h ^= h + Math.imul(h ^ (h >>> 7), h | 61);
+        return ((h ^ (h >>> 14)) >>> 0) / 4294967296;
+      }
+
       function computeActiveColorState(tauVal) {
-        const c0 = state.bgRGB || [0.02, 0.024, 0.04];
-        const c1 = state.fgRGB || [1, 1, 1];
-        const c2 = state.c3RGB || [0.22, 0.74, 0.97];
-        const c3 = state.c4RGB || [0.75, 0.52, 0.99];
-        const count = Math.max(2, Math.min(4, state.customColCount || 2));
+        const k1 = [
+          state.bgRGB || [0.02, 0.024, 0.04],
+          state.fgRGB || [1, 1, 1],
+          state.c3RGB || [0.22, 0.74, 0.97],
+          state.c4RGB || [0.75, 0.52, 0.99]
+        ];
         const mode = state.colorAnimMode || 'static';
         const rate = Math.max(1, Math.round(state.colorAnimRate || 2));
 
         if (mode === 'static') {
-          return { palA: state.palette, palB: state.palette, palMix: 0, c0, c1, c2, c3 };
+          return { palA: state.palette, palB: state.palette, palMix: 0, c0: k1[0], c1: k1[1], c2: k1[2], c3: k1[3] };
         }
 
-        const steps = state.useCustomColors ? count : 7;
+        if (!state.useCustomColors) {
+          const steps = 7;
+          let raw = ((tauVal || 0) * rate) % steps;
+          if (raw < 0) raw += steps;
+          const i0 = Math.floor(raw) % steps;
+          const i1 = (i0 + 1) % steps;
+          const lin = raw - Math.floor(raw);
+          const frac = mode === 'flash' ? 0.0 : (0.5 - 0.5 * Math.cos(lin * Math.PI));
+          return {
+            palA: (state.palette + i0) % 7,
+            palB: (state.palette + i1) % 7,
+            palMix: frac,
+            c0: k1[0], c1: k1[1], c2: k1[2], c3: k1[3]
+          };
+        }
+
+        // Per-element keyframe morph/flash: each spiral element (BG, FG, C3, C4) morphs/flashes WITHIN itself!
+        const k2 = [
+          state.bg2RGB || k1[0],
+          state.fg2RGB || [0.22, 0.74, 0.97],
+          state.c3_2RGB || [0.75, 0.52, 0.99],
+          state.c4_2RGB || [0.96, 0.25, 0.37]
+        ];
+        const k3 = [
+          state.bg3RGB || k1[0],
+          state.fg3RGB || [0.96, 0.45, 0.71],
+          state.c3_3RGB || [0.98, 0.75, 0.14],
+          state.c4_3RGB || [0.13, 0.83, 0.93]
+        ];
+        const keys = state.colorKeyCount >= 3 ? [k1, k2, k3] : [k1, k2];
+        const steps = keys.length;
         let raw = ((tauVal || 0) * rate) % steps;
         if (raw < 0) raw += steps;
         const i0 = Math.floor(raw) % steps;
@@ -682,25 +725,16 @@
         const lin = raw - Math.floor(raw);
         const frac = mode === 'flash' ? 0.0 : (0.5 - 0.5 * Math.cos(lin * Math.PI));
 
-        if (!state.useCustomColors) {
-          return {
-            palA: (state.palette + i0) % 7,
-            palB: (state.palette + i1) % 7,
-            palMix: frac,
-            c0, c1, c2, c3
-          };
-        }
-
-        const stops = [c0, c1, c2, c3].slice(0, count);
-        const rot = (k) => lerpRGB(stops[(k + i0) % count], stops[(k + i1) % count], frac);
+        const A = keys[i0];
+        const B = keys[i1];
         return {
           palA: state.palette,
           palB: state.palette,
           palMix: 0,
-          c0: rot(0),
-          c1: rot(1),
-          c2: count >= 3 ? rot(2) : c2,
-          c3: count >= 4 ? rot(3) : c3
+          c0: lerpRGB(A[0], B[0], frac),
+          c1: lerpRGB(A[1], B[1], frac),
+          c2: lerpRGB(A[2], B[2], frac),
+          c3: lerpRGB(A[3], B[3], frac)
         };
       }
 
@@ -2406,10 +2440,10 @@
               let sx = (state.subTxtX / 100) * w;
               let sy = (state.subTxtY / 100) * h;
               if (state.subTxtRandPos) {
-                const hx = (((sIdx + 1) * 1664525 + 1013904223) >>> 0) / 4294967296;
-                const hy = (((sIdx + 1) * 22695477 + 1) >>> 0) / 4294967296;
-                sx = (0.16 + hx * 0.68) * w;
-                sy = (0.16 + hy * 0.68) * h;
+                const hx = hash01(sIdx * 37 + 17);
+                const hy = hash01(sIdx * 97 + 991);
+                sx = (0.15 + hx * 0.70) * w;
+                sy = (0.15 + hy * 0.70) * h;
               }
               ctx.fillText(subLines[pick], sx, sy);
               ctx.restore();
@@ -2550,6 +2584,9 @@
           customColCount: o.cn || 2,
           colorAnimMode: o.ca === 'f' ? 'flash' : (o.ca === 'm' ? 'morph' : 'static'),
           colorAnimRate: o.cr || 2,
+          colorKeyCount: o.k3 ? 3 : 2,
+          k2: Array.isArray(o.k2) ? o.k2 : null,
+          k3: Array.isArray(o.k3) ? o.k3 : null,
           customActive: false,
           txt: { enabled: false },
           img: { enabled: false, url: '' },
@@ -2680,6 +2717,19 @@
         state.customColCount = typeof cfg.customColCount === 'number' ? Math.max(2, Math.min(4, cfg.customColCount)) : 2;
         state.colorAnimMode = (cfg.colorAnimMode === 'morph' || cfg.colorAnimMode === 'flash') ? cfg.colorAnimMode : 'static';
         state.colorAnimRate = typeof cfg.colorAnimRate === 'number' ? Math.max(1, Math.min(16, cfg.colorAnimRate)) : 2;
+        state.colorKeyCount = cfg.colorKeyCount === 3 ? 3 : 2;
+        if (Array.isArray(cfg.k2) && cfg.k2.length >= 2) {
+          state.bg2Hex = cfg.k2[0] || '#05060a'; state.bg2RGB = hexToRgb01(state.bg2Hex);
+          state.fg2Hex = cfg.k2[1] || '#38bdf8'; state.fg2RGB = hexToRgb01(state.fg2Hex);
+          state.c3_2Hex = cfg.k2[2] || '#c084fc'; state.c3_2RGB = hexToRgb01(state.c3_2Hex);
+          state.c4_2Hex = cfg.k2[3] || '#f43f5e'; state.c4_2RGB = hexToRgb01(state.c4_2Hex);
+        }
+        if (Array.isArray(cfg.k3) && cfg.k3.length >= 2) {
+          state.bg3Hex = cfg.k3[0] || '#05060a'; state.bg3RGB = hexToRgb01(state.bg3Hex);
+          state.fg3Hex = cfg.k3[1] || '#f472b6'; state.fg3RGB = hexToRgb01(state.fg3Hex);
+          state.c3_3Hex = cfg.k3[2] || '#fbbf24'; state.c3_3RGB = hexToRgb01(state.c3_3Hex);
+          state.c4_3Hex = cfg.k3[3] || '#22d3ee'; state.c4_3RGB = hexToRgb01(state.c4_3Hex);
+        }
 
         if (cfg.customActive && typeof cfg.customCode === 'string' && cfg.customCode.trim()) {
           compileCustomFromConfig(cfg.customType || 'particle', cfg.customCode);

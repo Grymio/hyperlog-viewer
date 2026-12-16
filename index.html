@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Hyperlog Viewer</title>
   <style>
@@ -2355,8 +2356,44 @@
       }
 
 
+      let approvedCustomJsCode = null;
+      let pendingCustomJsCode = null;
+      function promptCustomJsConsent(code) {
+        pendingCustomJsCode = code;
+        const modal = document.getElementById('js-consent-modal');
+        const btnAllow = document.getElementById('btn-js-allow');
+        const btnBlock = document.getElementById('btn-js-block');
+        if (!modal) return;
+        if (btnAllow) {
+          btnAllow.onclick = () => {
+            const c = pendingCustomJsCode;
+            pendingCustomJsCode = null;
+            modal.style.display = 'none';
+            if (c) {
+              approvedCustomJsCode = c;
+              compileCustomFromConfig('particle', c);
+            }
+          };
+        }
+        if (btnBlock) {
+          btnBlock.onclick = () => {
+            pendingCustomJsCode = null;
+            modal.style.display = 'none';
+            state.customActive = false;
+            customJsFn = null;
+          };
+        }
+        modal.style.display = 'flex';
+      }
+
       function compileCustomFromConfig(type, code) {
         if (type === 'particle') {
+          if (code !== approvedCustomJsCode) {
+            state.customActive = false;
+            customJsFn = null;
+            promptCustomJsConsent(code);
+            return false;
+          }
           try {
             customJsFn = new Function(
               'ctx','w','h','cx','cy','scale','tau','phase','N','K','W','Z','H','sharp','exp','pal','noise4D','hash1','color','px','py',
@@ -3575,9 +3612,22 @@
         updateHapticsStatus('Disconnected');
       }
 
+      function isLocalhostWsUrl(rawUrl) {
+        try {
+          const u = new URL(rawUrl);
+          return u.protocol === 'ws:' && (u.hostname === '127.0.0.1' || u.hostname === 'localhost' || u.hostname === '[::1]');
+        } catch (_) {
+          return false;
+        }
+      }
+
       function connectHaptics(urlOverride) {
         if (haptics.connected) { disconnectHaptics(); return; }
         const url = (urlOverride || state.hapUrl || 'ws://127.0.0.1:12345').trim();
+        if (!isLocalhostWsUrl(url)) {
+          updateHapticsStatus('Blocked (localhost only)');
+          return;
+        }
         updateHapticsStatus('Connecting…');
         try {
           const ws = new WebSocket(url);
@@ -3712,9 +3762,13 @@
           let idx = 0;
           function tryNext() {
             if (idx >= urls.length) { reject(new Error('Could not load PeerJS signaling library (offline or blocked). Use Server-Free Manual WebRTC fallback below.')); return; }
+            const PEERJS_SRI = ''; // Optional: paste verified sha384-... hash for peerjs@1.5.4/dist/peerjs.min.js
             const sc = document.createElement('script');
             sc.src = urls[idx++];
             sc.async = true;
+            sc.crossOrigin = 'anonymous';
+            sc.referrerPolicy = 'no-referrer';
+            if (PEERJS_SRI) sc.integrity = PEERJS_SRI;
             sc.onload = () => {
               if (typeof window.Peer === 'function') resolve(window.Peer);
               else tryNext();
@@ -4816,5 +4870,15 @@
       if (document.readyState === 'complete') start();
     })();
   </script>
+  <div id="js-consent-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(5,7,14,0.82);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:18px">
+    <div style="max-width:420px;width:100%;background:#111524;border:1px solid rgba(251,191,36,0.45);border-radius:14px;padding:18px 20px;color:#e8ecf8;box-shadow:0 18px 48px rgba(0,0,0,0.65);font-family:system-ui,-apple-system,sans-serif">
+      <div style="font-size:14px;font-weight:700;color:#fcd34d;margin-bottom:8px">Security Notice: Custom JavaScript</div>
+      <p style="font-size:12.5px;line-height:1.5;color:#cbd5e1;margin:0 0 14px">This shared session includes custom JavaScript animation code. Only allow it to run if you trust the person who sent you this link.</p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+        <button id="btn-js-block" type="button" style="padding:7px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#e2e8f0;font-size:12px;cursor:pointer">Block (Use Default Spiral)</button>
+        <button id="btn-js-allow" type="button" style="padding:7px 12px;border-radius:8px;border:1px solid rgba(251,191,36,0.6);background:rgba(251,191,36,0.18);color:#fef08a;font-size:12px;font-weight:600;cursor:pointer">Allow Custom JS</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

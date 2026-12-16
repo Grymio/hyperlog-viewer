@@ -3822,6 +3822,8 @@
 
       function handleDirectorCommand(msg) {
         if (!msg || typeof msg !== 'object') return;
+        const liveBadge = document.getElementById('viewer-live-badge');
+        if (liveBadge && liveClient.connected) liveBadge.textContent = '● Live Session';
         if (msg.t === 'sync' && msg.cfg) {
           const expanded = expandCompactConfig(msg.cfg);
           if (expanded) {
@@ -3875,7 +3877,7 @@
             liveClient.conn = conn;
             conn.on('open', () => {
               liveClient.connected = true;
-              if (badge) badge.textContent = '● Live Session';
+              if (badge) badge.textContent = 'Waiting for Host…';
               sendSubjectTelemetry();
             });
             conn.on('data', handleDirectorCommand);

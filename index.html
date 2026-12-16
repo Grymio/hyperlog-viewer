@@ -305,8 +305,16 @@
       min-width: 240px;
       max-width: 90vw;
     }
+    .int-mantra-bar {
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
     .int-mantra-bar.open {
       display: flex;
+    }
+    .int-mantra-bar.cooling {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(10px);
     }
     .int-mantra-prompt {
       font-size: 15px;
@@ -443,6 +451,35 @@
       box-sizing: border-box;
     }
 
+
+    /* === Mobile Viewport Containment & Responsive Layout === */
+    html, body { max-width: 100vw; overflow: hidden; }
+    .controls, .top-controls, .hud-controls {
+      flex-wrap: wrap !important;
+      max-width: calc(100vw - 20px) !important;
+      justify-content: flex-end;
+    }
+    .loader-card {
+      max-width: calc(100vw - 20px) !important;
+      max-height: calc(100dvh - 24px) !important;
+      overflow-y: auto !important;
+      box-sizing: border-box;
+    }
+    @media (max-width: 640px) {
+      .ctrl-btn {
+        height: 31px !important;
+        padding: 0 9px !important;
+        font-size: 11px !important;
+      }
+      .loader-card { padding: 15px !important; }
+      .wake-pill-btn {
+        top: auto !important;
+        bottom: 12px !important;
+        right: 12px !important;
+        padding: 6px 11px !important;
+        font-size: 11px !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -830,15 +867,11 @@
         audPan8d: false,
         audPanSpeed: 0.25,
         audEcho: 0,
-        ttsEnabled: false,
-        ttsRate: 0.85,
-        ttsPitch: 0.92,
-        ttsVol: 80,
-        ttsVoice: '',
         hapUrl: 'ws://127.0.0.1:12345',
         hapSource: 'off',
         hapMax: 70,
         intMantras: 'I DROP DEEPER\nMY MIND IS BLANK\nI OBEY\nGOOD AND OBEDIENT',
+        intMantraCooldown: 3,
         imgDeck: [],
         audUrl: '',
         audVol: 80,
@@ -3213,6 +3246,15 @@
       let intDepth = 0;
       let intMantraIdx = 0;
       let intMantraCount = 0;
+      let intMantraCooldownUntil = 0;
+      let intMantraCooldownTimer = null;
+
+      function clearMantraCooldown() {
+        intMantraCooldownUntil = 0;
+        if (intMantraCooldownTimer) { clearTimeout(intMantraCooldownTimer); intMantraCooldownTimer = null; }
+        if (intMantraBar) intMantraBar.classList.remove('cooling');
+        if (intMantraInput) intMantraInput.disabled = false;
+      }
       let intTrackT = 0;
       let intTrackLock = 0;
       let intPtrNormX = 0.5;
@@ -3237,12 +3279,17 @@
         if (btnSafeWake) btnSafeWake.style.display = (showWake && !wakeActive) ? 'inline-flex' : 'none';
         const isMantra = state.intMode === 'mantra_tap' || state.intMode === 'mantra_type';
         if (intMantraBar) {
+          const cooling = performance.now() < intMantraCooldownUntil;
           intMantraBar.classList.toggle('open', isMantra && !wakeActive);
+          intMantraBar.classList.toggle('cooling', isMantra && !wakeActive && cooling);
           if (isMantra) {
             const lines = getMantraLines();
             const cur = lines[intMantraIdx % Math.max(1, lines.length)] || 'I DROP DEEPER';
             if (intMantraPrompt) intMantraPrompt.textContent = cur;
-            if (intMantraInput) intMantraInput.style.display = state.intMode === 'mantra_type' ? 'block' : 'none';
+            if (intMantraInput) {
+              intMantraInput.style.display = state.intMode === 'mantra_type' ? 'block' : 'none';
+              intMantraInput.disabled = cooling;
+            }
             if (intMantraMeta) {
               intMantraMeta.textContent = state.intMode === 'mantra_type'
                 ? `Type exact phrase · Reinforced: ${intMantraCount}`
@@ -3259,18 +3306,22 @@
         state.fracEnabled = false;
         state.bpmEnabled = false;
         state.binEnabled = false;
+        state.seqEnabled = false;
+        seqElapsed = 0;
+        seqActiveIdx = -1;
         if (typeof stopBinauralNodes === 'function') stopBinauralNodes();
         if (typeof stopDroneNodes === 'function') stopDroneNodes();
         if (typeof stopAllHaptics === 'function') stopAllHaptics();
-        if (typeof window.speechSynthesis !== 'undefined') try { window.speechSynthesis.cancel(); } catch (_) {}
         if (liveWhisperEl) try { liveWhisperEl.pause(); } catch (_) {}
         playTriggerSound('chime');
+        clearMantraCooldown();
         if (wakeOverlay) wakeOverlay.classList.add('open');
         if (wakeTitleTxt) wakeTitleTxt.textContent = 'RISING… 1… 2… 3… WIDE AWAKE'; if (liveClient.connected) sendSubjectTelemetry({ woken: true });
         refreshInteractiveUI();
       }
 
       if (btnSafeWake) btnSafeWake.addEventListener('click', triggerSafeWake);
+
       const btnViewerHap = document.getElementById('btn-viewer-haptics');
       if (btnViewerHap) btnViewerHap.addEventListener('click', () => connectHaptics());
       if (btnWakeDismiss) {
@@ -3282,12 +3333,24 @@
       }
 
       function advanceMantra() {
+        if (performance.now() < intMantraCooldownUntil) return;
         const lines = getMantraLines();
         const cur = lines[intMantraIdx % Math.max(1, lines.length)] || 'OBEY';
         intMantraCount++; liveClient.lastMantra = cur; if (liveClient.connected) sendSubjectTelemetry();
         intMantraIdx = (intMantraIdx + 1) % Math.max(1, lines.length);
         fireTriggerCue(cur, state.trigSound || 'clicker', state.trigColor);
         if (intMantraInput) intMantraInput.value = '';
+        const cdSec = Math.max(0, Number(state.intMantraCooldown) || 0);
+        if (cdSec > 0) {
+          if (intMantraCooldownTimer) clearTimeout(intMantraCooldownTimer);
+          intMantraCooldownUntil = performance.now() + cdSec * 1000;
+          if (intMantraInput) { intMantraInput.disabled = true; intMantraInput.blur(); }
+          intMantraCooldownTimer = setTimeout(() => {
+            intMantraCooldownUntil = 0;
+            intMantraCooldownTimer = null;
+            refreshInteractiveUI();
+          }, Math.round(cdSec * 1000));
+        }
         refreshInteractiveUI();
       }
 
@@ -3378,8 +3441,12 @@
             if (state.binEnabled && sq.stage.binHz > 0 && hypnoAudio.ctx) {
               hypnoAudio.currentBeatHz += (sq.stage.binHz - hypnoAudio.currentBeatHz) * Math.min(1, dt * 0.8);
             }
-            if (sq.done && state.seqWakeBtn) {
-              triggerSafeWake();
+            if (sq.done) {
+              state.seqEnabled = false;
+              seqElapsed = 0;
+              seqActiveIdx = -1;
+              if (typeof syncPhaseBUI === 'function') syncPhaseBUI();
+              if (state.seqWakeBtn) triggerSafeWake();
             }
           }
         }
@@ -3471,11 +3538,10 @@
 
 
       // =========================================================================
-      // Phase C Engine: Whisper Mixer, 8D Stereo Pan + Echo, Offline TTS, Local Haptics
+      // Phase C Engine: Whisper Mixer, 8D Stereo Pan + Echo, Local Haptics
       // =========================================================================
       const liveWhisperEl = document.getElementById('live-whisper-el');
       let pan8dPhase = 0;
-      let lastTtsCueIdx = -1;
       let hapPulseT = 0;
       let hapLastSentVal = -1;
       let hapLastSendMs = 0;
@@ -3536,22 +3602,6 @@
         }
       }
 
-      function speakTtsCue(text) {
-        if (!state.ttsEnabled || !text || typeof window.speechSynthesis === 'undefined') return;
-        try {
-          window.speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(text);
-          u.rate = Math.max(0.4, Math.min(2.0, state.ttsRate || 0.85));
-          u.pitch = Math.max(0.4, Math.min(2.0, state.ttsPitch || 0.92));
-          u.volume = Math.max(0, Math.min(1, (state.ttsVol !== undefined ? state.ttsVol : 80) / 100));
-          if (state.ttsVoice) {
-            const vs = window.speechSynthesis.getVoices();
-            const match = vs.find((v) => v.name === state.ttsVoice);
-            if (match) u.voice = match;
-          }
-          window.speechSynthesis.speak(u);
-        } catch (_) {}
-      }
 
       // --- Optional Local Intiface Central / Buttplug v3 WebSocket Bridge ---
       const haptics = {
@@ -3713,23 +3763,18 @@
       // =========================================================================
       let liveCueState = { text: '', rem: 0, dur: 3.5, color: '#ffffff' };
 
-      function showLiveInjectedCue(text, dur, color, speak, sound) {
-        if (text) {
+      function showLiveInjectedCue(text, dur, color, sound) {
+        const displayTxt = String(text || '').trim();
+        if (displayTxt) {
           liveCueState = {
-            text: String(text),
+            text: displayTxt,
             rem: Math.max(0.6, Number(dur) || 3.5),
             dur: Math.max(0.6, Number(dur) || 3.5),
             color: color || '#ffffff'
           };
         }
         if (sound && sound !== 'none' && sound !== 'off') {
-          fireTriggerCue(text ? '' : state.trigWord, sound, color || state.trigColor);
-        }
-        if (speak && text && typeof speakTtsCue === 'function') {
-          const prev = state.ttsEnabled;
-          state.ttsEnabled = true;
-          speakTtsCue(String(text));
-          state.ttsEnabled = prev;
+          fireTriggerCue(displayTxt ? '' : state.trigWord, sound, color || state.trigColor);
         }
       }
 
@@ -3835,15 +3880,32 @@
             }
           }
         } else if (msg.t === 'cue') {
-          showLiveInjectedCue(msg.text, msg.dur, msg.color, msg.speak, msg.sound);
+          showLiveInjectedCue(msg.text, msg.dur, msg.color, msg.sound);
         } else if (msg.t === 'trig') {
           fireTriggerCue(msg.word, msg.sound, msg.color);
         } else if (msg.t === 'hap') {
-          hapPulseT = 1.0;
-          setHapticsIntensity(msg.val || 0.85);
-          setTimeout(() => setHapticsIntensity(0), Math.min(2000, msg.ms || 400));
+          if (msg.action === 'off') {
+            if (typeof stopAllHaptics === 'function') stopAllHaptics();
+          } else if (msg.action === 'wave') {
+            hapPulseT = 1.0;
+            [0.25, 0.55, 0.9, 0.6, 0.25, 0].forEach((v, idx) => setTimeout(() => setHapticsIntensity(v), idx * 420));
+          } else {
+            hapPulseT = 1.0;
+            setHapticsIntensity(msg.val || 0.85);
+            setTimeout(() => setHapticsIntensity(0), Math.min(2000, msg.ms || 400));
+          }
         } else if (msg.t === 'frac') {
-          if (msg.action === 'surface') {
+          if (msg.action === 'start') {
+            state.fracEnabled = true;
+            if (typeof msg.deep === 'number') state.fracDeep = msg.deep;
+            if (typeof msg.surf === 'number') state.fracSurf = msg.surf;
+            if (typeof msg.dropTxt === 'string') state.fracDropTxt = msg.dropTxt;
+            if (typeof msg.surfTxt === 'string') state.fracSurfTxt = msg.surfTxt;
+            fracElapsed = 0;
+            fracLastPhase = 'deep';
+          } else if (msg.action === 'stop') {
+            state.fracEnabled = false;
+          } else if (msg.action === 'surface') {
             state.fracEnabled = true;
             fracElapsed = (state.fracDeep || 24) + 0.1;
             fracLastPhase = 'surface';
@@ -3853,11 +3915,42 @@
             fracLastPhase = 'deep';
             fireTriggerCue(state.fracDropTxt || 'DROP DEEPER', state.trigSound || 'snap', state.trigColor);
           }
+        } else if (msg.t === 'cd') {
+          state.cdMode = msg.mode || 'off';
+          if (typeof msg.step === 'number') state.cdStep = msg.step;
+          cdElapsed = 0;
+        } else if (msg.t === 'bpm') {
+          state.bpmEnabled = !!msg.enabled;
+          if (typeof msg.curve === 'string') state.bpmCurve = msg.curve;
+          if (typeof msg.bpm === 'number') state.bpm = msg.bpm;
+          if (typeof msg.sound === 'string') state.bpmSound = msg.sound;
+          bpmCurveElapsed = 0;
+        } else if (msg.t === 'bin') {
+          state.binEnabled = !!msg.enabled;
+          if (state.binEnabled) {
+            const hz = typeof msg.hz === 'number' ? msg.hz : 6;
+            state.binStartHz = hz;
+            state.binEndHz = hz;
+            hypnoAudio.currentBeatHz = hz;
+            if (typeof startBinauralNodes === 'function') startBinauralNodes();
+          } else {
+            if (typeof stopBinauralNodes === 'function') stopBinauralNodes();
+          }
+        } else if (msg.t === 'int') {
+          state.intMode = msg.mode || 'off';
+          if (typeof msg.mantras === 'string') state.intMantras = msg.mantras;
+          if (typeof msg.cooldown === 'number' && Number.isFinite(msg.cooldown)) {
+            state.intMantraCooldown = Math.max(0, Math.min(60, msg.cooldown));
+          }
+          intDepth = 0;
+          clearMantraCooldown();
+          refreshInteractiveUI();
         } else if (msg.t === 'nudge') {
           if (typeof msg.period === 'number') state.period = msg.period;
           if (typeof msg.dim === 'number') state.dimPct = msg.dim;
           if (typeof msg.binHz === 'number') hypnoAudio.currentBeatHz = msg.binHz;
           if (typeof msg.bpm === 'number') state.bpm = msg.bpm;
+          if (typeof msg.reverse === 'boolean') state.reverse = msg.reverse;
           if (typeof msg.paused === 'boolean') state.paused = msg.paused;
         } else if (msg.t === 'wake') {
           triggerSafeWake();
@@ -4563,11 +4656,13 @@
           }
           state.intMode = Q.im || 'off';
           if (typeof Q.mp === 'string') state.intMantras = Q.mp;
+          state.intMantraCooldown = Q.mc !== undefined ? Math.max(0, Math.min(60, Number(Q.mc) || 0)) : 3;
         } else {
           state.seqEnabled = false;
           state.intMode = 'off';
+          state.intMantraCooldown = 3;
         }
-        seqElapsed = 0; seqActiveIdx = -1; intDepth = 0; intMantraIdx = 0; intMantraCount = 0;
+        seqElapsed = 0; seqActiveIdx = -1; intDepth = 0; intMantraIdx = 0; intMantraCount = 0; clearMantraCooldown();
         if (typeof syncPhaseBUI === 'function') syncPhaseBUI();
         refreshInteractiveUI();
                 if (cfg.C && typeof cfg.C === 'object') {
@@ -4578,10 +4673,6 @@
           state.audPan8d = !!C.p8;
           state.audPanSpeed = C.ps || 0.25;
           state.audEcho = C.ec || 0;
-          state.ttsEnabled = !!C.te;
-          state.ttsRate = C.tr || 0.85;
-          state.ttsPitch = C.tp || 0.92;
-          state.ttsVol = C.tv !== undefined ? C.tv : 80;
           state.hapSource = C.hs || 'off';
           state.hapMax = C.hm !== undefined ? C.hm : 70;
           if (liveWhisperEl) {
@@ -4594,9 +4685,8 @@
             }
           }
         } else {
-          state.audPan8d = false; state.audEcho = 0; state.ttsEnabled = false; state.hapSource = 'off';
+          state.audPan8d = false; state.audEcho = 0; state.hapSource = 'off';
         }
-        lastTtsCueIdx = -1;
         if (typeof syncPhaseCUI === 'function') syncPhaseCUI();
         const vHapBtn = document.getElementById('btn-viewer-haptics');
         if (vHapBtn) vHapBtn.style.display = (state.hapSource && state.hapSource !== 'off') ? 'inline-flex' : 'none';

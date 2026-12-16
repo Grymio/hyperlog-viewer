@@ -228,6 +228,220 @@
     .loader-status.err {
       color: #f87171;
     }
+  
+    .wake-pill-btn {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 45;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(10px);
+      color: #fde68a;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      opacity: 0.58;
+      transition: opacity 0.2s ease, transform 0.15s ease, background 0.2s ease;
+    }
+    .wake-pill-btn:hover {
+      opacity: 1;
+      background: rgba(251, 191, 36, 0.22);
+      transform: scale(1.03);
+    }
+    .wake-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: radial-gradient(circle at center, rgba(254, 243, 199, 0.22), rgba(15, 23, 42, 0.92));
+      backdrop-filter: blur(14px);
+      color: #f8fafc;
+      text-align: center;
+      padding: 24px;
+    }
+    .wake-overlay.open {
+      display: flex;
+    }
+    .wake-title {
+      font-size: clamp(22px, 4vw, 34px);
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #fde68a;
+    }
+    .wake-sub {
+      font-size: 14px;
+      color: #cbd5e1;
+      max-width: 440px;
+      line-height: 1.5;
+    }
+    .int-mantra-bar {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 42;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: rgba(9, 12, 20, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(244, 114, 182, 0.4);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+      min-width: 240px;
+      max-width: 90vw;
+    }
+    .int-mantra-bar.open {
+      display: flex;
+    }
+    .int-mantra-prompt {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #f9a8d4;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .int-mantra-input {
+      width: 100%;
+      min-width: 210px;
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(244, 114, 182, 0.45);
+      background: rgba(15, 23, 42, 0.85);
+      color: #ffffff;
+      font-size: 13px;
+      text-align: center;
+      outline: none;
+    }
+    .int-mantra-meta {
+      font-family: var(--font-mono, monospace);
+      font-size: 10.5px;
+      color: #94a3b8;
+    }
+    .seq-stage-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 165px;
+      overflow-y: auto;
+    }
+    .seq-stage-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 10.5px;
+      color: var(--text-dim, #94a3b8);
+    }
+    .seq-stage-row.active-stage {
+      border-color: rgba(125, 211, 252, 0.55);
+      background: rgba(125, 211, 252, 0.11);
+    }
+
+  
+    .live-pad-grid {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+      gap: 6px;
+    }
+    .live-pad-btn {
+      padding: 7px 6px;
+      border-radius: 8px;
+      border: 1px solid rgba(244, 114, 182, 0.35);
+      background: rgba(244, 114, 182, 0.11);
+      color: #fbcfe8;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .live-pad-btn:hover {
+      background: rgba(244, 114, 182, 0.25);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+    .live-pad-btn:active {
+      transform: scale(0.96);
+    }
+    .live-pad-btn.warn {
+      border-color: rgba(251, 191, 36, 0.45);
+      background: rgba(251, 191, 36, 0.12);
+      color: #fde68a;
+    }
+    .live-tele-strip {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-family: var(--font-mono, monospace);
+      font-size: 10.5px;
+      color: #94a3b8;
+    }
+    .live-tele-strip.connected {
+      border-color: rgba(52, 211, 153, 0.45);
+      color: #a7f3d0;
+    }
+    .live-tele-strip.alert {
+      border-color: rgba(251, 191, 36, 0.75);
+      background: rgba(251, 191, 36, 0.18);
+      color: #fde68a;
+    }
+    .live-fallback-details {
+      grid-column: 1 / -1;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.03);
+      padding: 6px 9px;
+      font-size: 11px;
+      color: var(--text-dim, #94a3b8);
+    }
+    .live-fallback-details summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--accent, #7dd3fc);
+      user-select: none;
+    }
+    .live-sdp-box {
+      width: 100%;
+      min-height: 44px;
+      margin-top: 5px;
+      padding: 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(0, 0, 0, 0.35);
+      color: #e2e8f0;
+      font-family: var(--font-mono, monospace);
+      font-size: 10px;
+      resize: vertical;
+      box-sizing: border-box;
+    }
+
   </style>
 </head>
 <body>
@@ -238,13 +452,28 @@
     <video id="live-vid-el" class="live-media-item" playsinline loop style="display:none"></video>
   </div>
   <canvas id="stage-overlay" class="stage-canvas" style="pointer-events:none;z-index:3"></canvas>
+  <button id="btn-safe-wake" class="wake-pill-btn" title="Gentle Safe Emergence & Stop">☀ Wake / Stop</button>
+  <div id="wake-overlay" class="wake-overlay" role="dialog" aria-modal="true">
+    <div class="wake-title" id="wake-title-txt">RISING… 1… 2… 3…</div>
+    <div class="wake-sub" id="wake-sub-txt">Take a deep, refreshing breath. Feel your fingers and toes, returning calm, clear, and fully grounded.</div>
+    <button id="btn-wake-dismiss" class="chip-btn active" style="padding:8px 18px;font-size:13px">I'm Awake &amp; Grounded</button>
+  </div>
+  <div id="int-mantra-bar" class="int-mantra-bar">
+    <div id="int-mantra-prompt" class="int-mantra-prompt">I DROP DEEPER</div>
+    <input type="text" id="int-mantra-input" class="int-mantra-input" placeholder="Type mantra to reinforce…" autocomplete="off" style="display:none" />
+    <div id="int-mantra-meta" class="int-mantra-meta">Tap phrase to affirm · Count: 0</div>
+  </div>
+
   <audio id="live-audio-el" loop style="display:none"></audio>
+  <audio id="live-whisper-el" loop crossorigin="anonymous" style="display:none"></audio>
 
   <button id="unlock-media-btn" class="unlock-btn" style="display:none">▶ Tap to Start Audio / Video</button>
 
   <div id="viewer-controls" class="viewer-controls">
+    <span id="viewer-live-badge" class="ctrl-btn" style="display:none;border-color:rgba(52,211,153,0.5);color:#a7f3d0;cursor:default">● Live</span>
     <button id="btn-pause" class="ctrl-btn" title="Pause / Resume (Space)">Pause</button>
     <button id="btn-mute" class="ctrl-btn" style="display:none" title="Mute / Unmute">Mute</button>
+    <button id="btn-viewer-haptics" class="ctrl-btn" style="display:none" title="Connect to local Intiface Central haptics">⚡ Connect Haptics</button>
     <button id="btn-fullscreen" class="ctrl-btn" title="Toggle Fullscreen (F)">Fullscreen</button>
     <button id="btn-open-loader" class="ctrl-btn" title="Load Another Config">Load</button>
   </div>
@@ -272,6 +501,14 @@
         </label>
         <button id="loader-play-btn" class="primary-btn">Play</button>
       </div>
+      <details class="live-fallback-details">
+        <summary>Join Live Session (Server-Free Manual WebRTC)</summary>
+        <div style="margin-top:6px;display:flex;flex-direction:column;gap:5px">
+          <textarea id="ta-vman-offer" class="live-sdp-box" placeholder="Paste hypnotist's Offer code (HLW1:...) here…"></textarea>
+          <button type="button" id="btn-vman-answer" class="primary-btn" style="height:34px;font-size:12px">Generate Answer Code</button>
+          <textarea id="ta-vman-answer" class="live-sdp-box" readonly placeholder="Copy this Answer code back to your hypnotist…"></textarea>
+        </div>
+      </details>
       <div id="loader-status" class="loader-status">Drop a .json file anywhere on this window, or pass ?config=URL or #cfg=... in the address bar.</div>
     </div>
   </div>
@@ -353,7 +590,7 @@
           defaults: { arms: 5, twist: 8, period: 8.5, warp: 0.52, zoom: 1.0, harmonics: 1, sharpness: 1.1, dispersion: 1.05, colorCycle: 1, exposure: 1.05, palette: 0 },
           formula: (s) => `T(p,q) = (${s.arms}θ + ${s.twist}ln r, ${s.twist}θ − ${s.arms}ln r)`
         },
-        // --- 8..13: Etienne Jacob / Necessary Disorder Generative Loops ---
+        // --- 8..13: Procedural Generative Loops ---
         {
           engine: 'particle', name: 'Smoke Vortex (4D Noise)', slug: 'smoke-vortex',
           defaults: { arms: 14, twist: 8, period: 6.0, warp: 0.78, zoom: 1.0, harmonics: 1, sharpness: 0.95, dispersion: 0.80, colorCycle: 0, exposure: 1.15, palette: 3 },
@@ -434,6 +671,47 @@
           engine: 'classic', name: 'Rhodonea / Rose Spiral', slug: 'rose-spiral',
           defaults: { arms: 5, twist: 6, period: 4.5, warp: 0.50, zoom: 1.0, harmonics: 1, sharpness: 1.60, dispersion: 0.0, colorCycle: 0, exposure: 1.0, palette: 3 },
           formula: (s) => `r = cos(${s.arms}θ) · cos(${s.arms}θ + ${s.twist}(r + ε·cos(${s.arms}θ)))`
+        },
+        // --- 24..31: Chroma Hues (Vibrant Layered Spirals) ---
+        {
+          engine: 'chroma', name: 'Candy Ribbon Helix', slug: 'candy-ribbon',
+          defaults: { arms: 6, twist: 7, period: 6.0, warp: 0.45, zoom: 1.0, harmonics: 1, sharpness: 1.15, dispersion: 0.75, colorCycle: 1, exposure: 1.15, palette: 4 },
+          formula: (s) => `H(r,θ) = cos(${s.arms}θ + ${s.twist}ln r − ${2 * s.harmonics}πτ) + sheen`
+        },
+        {
+          engine: 'chroma', name: 'Counter-Rotating Rings', slug: 'counter-rings',
+          defaults: { arms: 8, twist: 6, period: 6.5, warp: 0.55, zoom: 1.0, harmonics: 1, sharpness: 1.25, dispersion: 0.65, colorCycle: 1, exposure: 1.15, palette: 5 },
+          formula: (s) => `θ ± (−1)^{⌊Kr⌋} · (${s.arms}θ − ${2 * s.harmonics}πτ)`
+        },
+        {
+          engine: 'chroma', name: 'Neon Mandala Bloom', slug: 'neon-mandala',
+          defaults: { arms: 10, twist: 5, period: 7.0, warp: 0.60, zoom: 1.0, harmonics: 1, sharpness: 1.15, dispersion: 0.90, colorCycle: 1, exposure: 1.20, palette: 4 },
+          formula: (s) => `M(r,θ) = |cos(${s.arms}θ/2 + Kr)| + ε·sin(${s.arms}θ − Kr)`
+        },
+        {
+          engine: 'chroma', name: 'Liquid Chroma Vortex', slug: 'liquid-chroma',
+          defaults: { arms: 5, twist: 6, period: 7.5, warp: 0.75, zoom: 1.0, harmonics: 1, sharpness: 1.0, dispersion: 1.10, colorCycle: 1, exposure: 1.15, palette: 4 },
+          formula: (s) => `V(z,τ) = swirl(z + ε·sin(Kz̄), ${s.arms}θ + K·ln r − 2πτ)`
+        },
+        {
+          engine: 'chroma', name: 'Prism Tunnel', slug: 'prism-tunnel',
+          defaults: { arms: 6, twist: 8, period: 5.5, warp: 0.50, zoom: 1.0, harmonics: 1, sharpness: 1.20, dispersion: 0.80, colorCycle: 1, exposure: 1.20, palette: 5 },
+          formula: (s) => `P(r,θ) = (1/r_poly) + ${s.arms}θ + K·ln r − ${2 * s.harmonics}πτ`
+        },
+        {
+          engine: 'chroma', name: 'Heart / Star Pulse', slug: 'heart-star',
+          defaults: { arms: 5, twist: 7, period: 5.0, warp: 0.50, zoom: 1.0, harmonics: 1, sharpness: 1.30, dispersion: 0.60, colorCycle: 1, exposure: 1.15, palette: 5 },
+          formula: (s) => `SDF_{morph}(x,y,ε) · cos(${s.twist}·d − ${2 * s.harmonics}πτ)`
+        },
+        {
+          engine: 'chroma', name: 'Op-Art Checker Spiral', slug: 'checker-spiral',
+          defaults: { arms: 8, twist: 6, period: 6.0, warp: 0.35, zoom: 1.0, harmonics: 1, sharpness: 1.45, dispersion: 0.40, colorCycle: 1, exposure: 1.10, palette: 4 },
+          formula: (s) => `sgn(cos(${s.arms}θ + Kr − 2πτ) · cos(Kr + εθ))`
+        },
+        {
+          engine: 'chroma', name: 'Kaleido Dual-Spiral', slug: 'kaleido-dual',
+          defaults: { arms: 7, twist: 6, period: 6.5, warp: 0.55, zoom: 1.0, harmonics: 1, sharpness: 1.15, dispersion: 0.85, colorCycle: 1, exposure: 1.20, palette: 4 },
+          formula: (s) => `K₂(r,θ) = S₊(${s.arms}θ + K·ln r) ⊕ S₋(${s.arms}θ − K·ln r)`
         }
       ];
 
@@ -505,6 +783,62 @@
         vidMuted: true,
         vidLoop: true,
         vidVol: 80,
+        vidFlashEnabled: false,
+        vidFlashDur: 0.35,
+        vidFlashGap: 1.4,
+        vidFlashJitter: 35,
+        imgDeckEnabled: false,
+        imgDeckRandom: false,
+        imgDeckRandPos: false,
+        imgDeckJitter: 25,
+        satPct: 100,
+        dimPct: 100,
+        vrSbs: false,
+        vrIpd: 0,
+        trigSound: 'snap',
+        trigColor: '#f472b6',
+        trigWord: 'DROP',
+        trigAlpha: 65,
+        trigVol: 75,
+        bpmVol: 65,
+        fracEnabled: false,
+        fracDeep: 24,
+        fracSurf: 5,
+        fracBlack: 0.4,
+        fracSurfTxt: 'EYES OPEN · BREATHE',
+        fracDropTxt: 'SLEEP · DROP DEEPER',
+        cdMode: 'off',
+        cdStep: 1.4,
+        bpmEnabled: false,
+        bpm: 72,
+        bpmSound: 'heart',
+        bpmVis: 45,
+        bpmCurve: 'steady',
+        seqEnabled: false,
+        seqWakeBtn: true,
+        seqStages: [
+          { name: 'Induction', dur: 45, mode: -1, pal: -1, period: 7.5, binHz: 10, dim: 95, cue: 'BREATHE DEEPLY · FOCUS ON THE CENTER' },
+          { name: 'Deepener', dur: 60, mode: -1, pal: -1, period: 11.0, binHz: 6, dim: 80, cue: 'SINKING DOWN · LET EVERY THOUGHT FADE' },
+          { name: 'Conditioning', dur: 90, mode: -1, pal: -1, period: 8.5, binHz: 4.5, dim: 88, cue: 'OPEN · RECEPTIVE · DEEPER STILL' },
+          { name: 'Emergence', dur: 25, mode: -1, pal: -1, period: 14.0, binHz: 12, dim: 100, cue: 'RISING UP · 1… 2… 3… REFRESHED & AWAKE' }
+        ],
+        intMode: 'off',
+        whisperUrl: '',
+        whisperVol: 45,
+        whisperLoop: true,
+        audPan8d: false,
+        audPanSpeed: 0.25,
+        audEcho: 0,
+        ttsEnabled: false,
+        ttsRate: 0.85,
+        ttsPitch: 0.92,
+        ttsVol: 80,
+        ttsVoice: '',
+        hapUrl: 'ws://127.0.0.1:12345',
+        hapSource: 'off',
+        hapMax: 70,
+        intMantras: 'I DROP DEEPER\nMY MIND IS BLANK\nI OBEY\nGOOD AND OBEDIENT',
+        imgDeck: [],
         audUrl: '',
         audVol: 80,
         audLoop: true,
@@ -588,7 +922,7 @@
       }
 
       // =========================================================================
-      // 4D PERIODIC NOISE & COLOR PALETTE HELPERS (Etienne Jacob / Necessary Loops)
+      // 4D PERIODIC NOISE & COLOR PALETTE HELPERS (Procedural Loops)
       // =========================================================================
       const PERM = new Uint8Array(512);
       {
@@ -802,7 +1136,7 @@
       function _unusedOldSamplePaletteRGB(t, idx, alpha) {
         const TAU = Math.PI * 2;
         if (idx === 3) {
-          // Stark Etienne Jacob monochrome white-on-black
+          // High-contrast monochrome white-on-black
           const v = Math.min(255, Math.max(140, Math.round((0.78 + 0.22 * Math.cos(TAU * t)) * 255)));
           return `rgba(${v},${v},${v},${alpha.toFixed(3)})`;
         }
@@ -1195,7 +1529,7 @@
         ctx.restore();
       }
 
-      // Render Necessary Loops frame with optional Beesandbombs / Etienne Jacob Shutter Motion Blur
+      // Render Procedural Loops frame with optional Multi-Subframe Shutter Motion Blur
       function renderParticleFrame(ctx, w, h, tauVal, forExport) {
         activeParticleColorFrame = computeActiveColorState(tauVal);
         ctx.fillStyle = '#05060a';
@@ -1329,6 +1663,103 @@
         vec2 cdiv(vec2 a, vec2 b) {
           float denom = max(dot(b, b), 1e-6);
           return vec2(a.x * b.x + a.y * b.y, a.y * b.x - a.x * b.y) / denom;
+        }
+
+
+        vec3 sampleChromaHue(vec2 p, float r, float theta, float phase, float cShift) {
+          float N = max(1.0, floor(u_arms + 0.5));
+          float K = u_twist;
+          float W = u_warp;
+          float sharp = clamp(u_sharpness, 0.2, 2.0);
+          float disp = u_dispersion;
+          float lr = log(max(r, 0.002));
+          float edge = mix(0.42, 0.02, clamp((sharp - 0.2) / 1.8, 0.0, 1.0));
+
+          if (u_mode < 24.5) {
+            // 24: Candy Ribbon Helix
+            float wave = sin(N * theta + K * lr * 1.35 - phase + W * sin(N * theta * 0.5 + lr * 2.0));
+            float rib = smoothstep(-edge, edge, wave);
+            float sheen = pow(max(0.0, cos(N * theta + K * lr * 1.35 - phase)), 6.0) * 0.55;
+            float hueT = fract(theta / TAU + lr * 0.14 - cShift + rib * 0.18);
+            vec3 c1 = palette(hueT, u_palette);
+            vec3 c2 = palette(hueT + 0.33 + disp * 0.12, u_palette);
+            return mix(c1 * 0.35, c2 * 1.15, rib) + vec3(sheen);
+          } else if (u_mode < 25.5) {
+            // 25: Counter-Rotating Rings
+            float ringId = floor(r * max(2.0, K * 0.85) - u_tau * float(max(1.0, u_harmonics)) * 2.0);
+            float dir = mod(ringId, 2.0) < 0.5 ? 1.0 : -1.0;
+            float ringFrac = fract(r * max(2.0, K * 0.85) - u_tau * float(max(1.0, u_harmonics)) * 2.0);
+            float ang = N * theta + dir * (phase + K * 0.45 * ringFrac) + W * sin(N * theta * 0.5);
+            float band = smoothstep(0.5 - edge, 0.5 + edge, 0.5 + 0.5 * cos(ang));
+            float border = smoothstep(0.0, 0.08, ringFrac) * smoothstep(1.0, 0.92, ringFrac);
+            vec3 colA = palette(ringId * 0.17 - cShift, u_palette);
+            vec3 colB = palette(ringId * 0.17 + 0.48 - cShift + disp * 0.1, u_palette);
+            return mix(colA * 0.25, colB * 1.15, band) * mix(0.45, 1.0, border);
+          } else if (u_mode < 26.5) {
+            // 26: Neon Mandala Bloom
+            float petal = abs(cos(N * 0.5 * theta + K * 0.35 * lr - phase * 0.5));
+            float ripple = 0.5 + 0.5 * cos(K * 2.4 * r - phase + W * 2.5 * petal);
+            float glow = exp(-abs(petal - 0.5) * (3.5 + sharp * 3.0));
+            vec3 col = palette(petal * 0.55 + ripple * 0.35 - cShift, u_palette);
+            vec3 edgeCol = palette(petal * 0.55 + 0.5 - cShift + disp * 0.15, u_palette);
+            return col * (0.28 + 0.85 * ripple) + edgeCol * glow * 0.85;
+          } else if (u_mode < 27.5) {
+            // 27: Liquid Chroma Vortex
+            vec2 q = p;
+            q += W * 0.35 * vec2(sin(K * 0.7 * p.y + phase), cos(K * 0.7 * p.x - phase));
+            float qr = length(q);
+            float qt = atan(q.y, q.x);
+            float f1 = 0.5 + 0.5 * cos(N * qt + K * log(max(qr, 0.004)) - phase);
+            float f2 = 0.5 + 0.5 * sin(N * 0.5 * qt - K * 1.4 * qr + phase);
+            float blend = smoothstep(0.5 - edge, 0.5 + edge, f1 * 0.65 + f2 * 0.35);
+            vec3 c1 = palette(f1 * 0.6 + qr * 0.18 - cShift, u_palette);
+            vec3 c2 = palette(f2 * 0.6 + 0.42 - cShift + disp * 0.12, u_palette);
+            return mix(c1 * 0.4, c2 * 1.2, blend);
+          } else if (u_mode < 28.5) {
+            // 28: Prism Tunnel
+            float sides = max(3.0, N);
+            float sector = TAU / sides;
+            float a = mod(theta + phase * 0.25 + W * 0.4 * lr, sector) - sector * 0.5;
+            float polyR = r * cos(a);
+            float depth = 1.15 / max(polyR, 0.04);
+            float zWave = 0.5 + 0.5 * cos(depth * (1.2 + K * 0.25) - phase * 1.5);
+            float rib = smoothstep(0.5 - edge, 0.5 + edge, zWave);
+            float spoke = exp(-abs(a) * (4.0 + sharp * 4.0));
+            vec3 col = palette(depth * 0.12 + theta / TAU - cShift, u_palette);
+            vec3 hi = palette(depth * 0.12 + 0.5 - cShift + disp * 0.15, u_palette);
+            float fog = smoothstep(0.02, 0.38, polyR);
+            return (mix(col * 0.22, col * 1.15, rib) + hi * spoke * 0.5) * fog;
+          } else if (u_mode < 29.5) {
+            // 29: Heart / Star Pulse (W morphs Circle <-> Star <-> Heart)
+            float dCircle = r;
+            float dStar = r * (1.0 + 0.35 * cos(N * theta));
+            vec2 hp = vec2(abs(p.x), p.y + 0.18 * r);
+            float dHeart = length(hp - vec2(0.28 * r, 0.35 * r)) + 0.45 * r - 0.12 * sin(theta);
+            float d = W < 0.5 ? mix(dCircle, dStar, W * 2.0) : mix(dStar, dHeart, (W - 0.5) * 2.0);
+            float arg = K * 3.4 * d - phase + 0.35 * cos(N * theta);
+            float wave = smoothstep(0.5 - edge, 0.5 + edge, 0.5 + 0.5 * cos(arg));
+            vec3 c1 = palette(d * 0.65 - cShift, u_palette);
+            vec3 c2 = palette(d * 0.65 + 0.45 - cShift + disp * 0.12, u_palette);
+            return mix(c1 * 0.2, c2 * 1.2, wave);
+          } else if (u_mode < 30.5) {
+            // 30: Op-Art Checker Spiral
+            float a1 = N * theta + K * 1.8 * r - phase;
+            float a2 = K * 2.2 * r + W * 2.0 * theta + phase;
+            float s1 = smoothstep(-edge, edge, cos(a1));
+            float s2 = smoothstep(-edge, edge, cos(a2));
+            float chk = abs(s1 - s2);
+            vec3 c1 = palette(r * 0.25 + theta / TAU - cShift, u_palette);
+            vec3 c2 = palette(r * 0.25 + theta / TAU + 0.5 - cShift + disp * 0.15, u_palette);
+            return mix(c1 * 0.18, c2 * 1.22, chk);
+          } else {
+            // 31: Kaleido Dual-Spiral
+            float sA = 0.5 + 0.5 * cos(N * theta + K * lr - phase + W * sin(N * theta));
+            float sB = 0.5 + 0.5 * cos(N * theta - K * lr + phase + W * cos(N * theta));
+            float m = smoothstep(0.5 - edge, 0.5 + edge, abs(sA - sB));
+            vec3 c1 = palette(sA * 0.6 - cShift, u_palette);
+            vec3 c2 = palette(sB * 0.6 + 0.38 - cShift + disp * 0.14, u_palette);
+            return mix(c1, c2, m) * (0.45 + 0.75 * max(sA, sB));
+          }
         }
 
         vec3 evalSpiral(vec2 uv) {
@@ -1589,6 +2020,10 @@
             float eye = exp(-r * 8.0);
             col = col * (0.22 + 0.78 * centerDim) + palette(0.4 - cShift, u_palette) * eye * 0.65;
             return col;
+          }
+
+          if (u_mode > 23.5) {
+            return sampleChromaHue(z, r, theta, phase, cShift);
           }
 
           // --- MODES 14..23: Classic & Pure Mathematical Spirals ---
@@ -2064,6 +2499,56 @@
         return randomOrder;
       }
 
+      let deckElapsed = 0;
+      let vidFlashElapsed = 0;
+      const deckUrlImgCache = new Map();
+
+      function computeUnpredictableSlot(elapsed, dur, gap, jitterPct, seedBase) {
+        const d = Math.max(0.05, dur), g = Math.max(0.02, gap), baseSlot = d + g;
+        const j = Math.max(0, Math.min(0.85, (jitterPct || 0) / 100));
+        if (j <= 0.001) {
+          const idx = Math.floor(elapsed / baseSlot);
+          return { idx, visible: (elapsed - idx * baseSlot) <= d };
+        }
+        let acc = 0, idx = 0;
+        for (let guard = 0; guard < 5000; guard++) {
+          const hd = (hash01(idx * 53 + seedBase) * 2 - 1) * j;
+          const hg = (hash01(idx * 89 + seedBase + 409) * 2 - 1) * j;
+          const sd = Math.max(0.04, d * (1 + hd)), sg = Math.max(0.02, g * (1 + hg));
+          if (elapsed < acc + sd + sg) return { idx, visible: (elapsed - acc) <= sd };
+          acc += sd + sg; idx++;
+        }
+        return { idx: 0, visible: true };
+      }
+
+      function computeDeckActiveItem(elapsed) {
+        const deck = state.imgDeck;
+        if (!state.imgDeckEnabled || !deck || !deck.length) return null;
+        const j = Math.max(0, Math.min(0.85, (state.imgDeckJitter || 0) / 100));
+        let acc = 0, step = 0;
+        for (let guard = 0; guard < 5000; guard++) {
+          const itemIdx = state.imgDeckRandom ? Math.floor(hash01(step * 73 + 19) * deck.length) : (step % deck.length);
+          const item = deck[itemIdx];
+          const hd = j > 0 ? (hash01(step * 41 + 7) * 2 - 1) * j : 0;
+          const hg = j > 0 ? (hash01(step * 67 + 313) * 2 - 1) * j : 0;
+          const sd = Math.max(0.04, (item.dur || 0.35) * (1 + hd));
+          const sg = Math.max(0, (item.gap !== undefined ? item.gap : 1.0) * (1 + hg));
+          if (elapsed < acc + sd + sg) return { item, step, visible: (elapsed - acc) <= sd };
+          acc += sd + sg; step++;
+        }
+        return null;
+      }
+
+      function getDeckImageEl(item) {
+        if (!item.url) return null;
+        if (deckUrlImgCache.has(item.url)) return deckUrlImgCache.get(item.url);
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.src = item.url;
+        deckUrlImgCache.set(item.url, im);
+        return im;
+      }
+
       function syncLiveMediaElements() {
         const minDim = Math.min(window.innerWidth || 720, window.innerHeight || 720);
         if (state.imgEnabled && state.imgUrl) {
@@ -2079,8 +2564,12 @@
           liveImgEl.style.display = 'none';
         }
 
+        let vidFlashVis = true;
+        if (state.vidEnabled && state.vidFlashEnabled) {
+          vidFlashVis = computeUnpredictableSlot(vidFlashElapsed, state.vidFlashDur, state.vidFlashGap, state.vidFlashJitter, 701).visible;
+        }
         if (state.vidEnabled && state.vidUrl) {
-          liveVidEl.style.display = 'block';
+          liveVidEl.style.display = vidFlashVis ? 'block' : 'none';
           const px = Math.round(minDim * (state.vidScale / 100));
           liveVidEl.style.maxWidth = `${px}px`;
           liveVidEl.style.maxHeight = `${px}px`;
@@ -2321,9 +2810,1085 @@
         return effPeriod;
       }
 
+
+      // =========================================================================
+      // Phase A Engine: Triggers, Fractionation, Countdown, BPM/Edging, Comfort & VR
+      // =========================================================================
+      let fracElapsed = 0;
+      let fracLastPhase = 'deep';
+      let fracDropSurgeT = 0;
+      let cdElapsed = 0;
+      let bpmPhase = 0;
+      let bpmCurveElapsed = 0;
+      let bpmPulseVal = 0;
+      let trigFlashT = 0;
+      let trigFlashWord = '';
+      let trigFlashCol = '#f472b6';
+      let lastScriptTrigCueIdx = -1;
+
+      function playTriggerSound(kind) {
+        const k = kind || state.trigSound || 'snap';
+        if (k === 'off') return;
+        const vol = Math.max(0, Math.min(1.5, ((state.trigVol !== undefined ? state.trigVol : 75) / 100)));
+        if (vol <= 0.001) return;
+        const ctx = typeof ensureAudioCtx === 'function' ? ensureAudioCtx() : null;
+        if (!ctx || !hypnoAudio.master) return;
+        const out = ctx.createGain();
+        out.gain.value = vol;
+        out.connect(hypnoAudio.master);
+        const now = ctx.currentTime + 0.005;
+        if (k === 'snap') {
+          // Realistic 3-layer finger snap: pre-friction swish + fleshy palm cavity pop + sharp slap transient
+          // 1. Subtle finger-pad friction swish (0..11ms)
+          const swLen = Math.floor(ctx.sampleRate * 0.012);
+          const swBuf = ctx.createBuffer(1, swLen, ctx.sampleRate);
+          const swCh = swBuf.getChannelData(0);
+          for (let i = 0; i < swLen; i++) {
+            const u = i / swLen;
+            swCh[i] = (Math.random() * 2 - 1) * Math.sin(u * Math.PI) * 0.22;
+          }
+          const swSrc = ctx.createBufferSource(); swSrc.buffer = swBuf;
+          const swHp = ctx.createBiquadFilter(); swHp.type = 'highpass'; swHp.frequency.value = 2800;
+          const swG = ctx.createGain(); swG.gain.value = 0.55;
+          swSrc.connect(swHp); swHp.connect(swG); swG.connect(out);
+          swSrc.start(now);
+
+          // 2. Palm cavity resonant pop (10ms..36ms) — gives organic fleshy body
+          const pop = ctx.createOscillator();
+          const popG = ctx.createGain();
+          pop.type = 'sine';
+          pop.frequency.setValueAtTime(860, now + 0.01);
+          pop.frequency.exponentialRampToValueAtTime(390, now + 0.032);
+          popG.gain.setValueAtTime(0.001, now + 0.009);
+          popG.gain.linearRampToValueAtTime(0.75, now + 0.0115);
+          popG.gain.exponentialRampToValueAtTime(0.001, now + 0.038);
+          pop.connect(popG); popG.connect(out);
+          pop.start(now + 0.009); pop.stop(now + 0.042);
+
+          // 3. Sharp palm-slap acoustic crack + tiny air tail (10ms..58ms)
+          const slLen = Math.floor(ctx.sampleRate * 0.052);
+          const slBuf = ctx.createBuffer(1, slLen, ctx.sampleRate);
+          const slCh = slBuf.getChannelData(0);
+          for (let i = 0; i < slLen; i++) {
+            const tMs = (i / ctx.sampleRate) * 1000;
+            const env = tMs < 1.2 ? (tMs / 1.2) : (Math.exp(-(tMs - 1.2) / 5.2) + 0.08 * Math.exp(-(tMs - 1.2) / 18));
+            slCh[i] = (Math.random() * 2 - 1) * env;
+          }
+          const slSrc = ctx.createBufferSource(); slSrc.buffer = slBuf;
+          const bp1 = ctx.createBiquadFilter(); bp1.type = 'bandpass'; bp1.frequency.value = 1850; bp1.Q.value = 2.4;
+          const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 3400; pk.gain.value = 5;
+          const slG = ctx.createGain(); slG.gain.value = 1.45;
+          slSrc.connect(bp1); bp1.connect(pk); pk.connect(slG); slG.connect(out);
+          slSrc.start(now + 0.01);
+        } else if (k === 'clicker') {
+          // Realistic metal-strip training clicker: signature "click-clack" double transient (0ms & +54ms)
+          [0, 0.054].forEach((off, idx) => {
+            const t0 = now + off;
+            const baseF = idx === 0 ? 3150 : 3750;
+            // Crisp metallic snap impulse
+            const len = Math.floor(ctx.sampleRate * 0.016);
+            const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+            const ch = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) {
+              const tMs = (i / ctx.sampleRate) * 1000;
+              ch[i] = (Math.random() * 2 - 1) * Math.exp(-tMs / 2.2);
+            }
+            const src = ctx.createBufferSource(); src.buffer = buf;
+            const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = baseF; bp.Q.value = 3.2;
+            const ng = ctx.createGain(); ng.gain.value = idx === 0 ? 1.35 : 1.15;
+            src.connect(bp); bp.connect(ng); ng.connect(out);
+            src.start(t0);
+
+            // Two stiff metal-strip resonant modes
+            [baseF, baseF * 1.72].forEach((freq, mIdx) => {
+              const o = ctx.createOscillator();
+              const g = ctx.createGain();
+              o.type = 'triangle';
+              o.frequency.setValueAtTime(freq, t0);
+              o.frequency.exponentialRampToValueAtTime(freq * 0.88, t0 + 0.014);
+              g.gain.setValueAtTime((mIdx === 0 ? 0.52 : 0.30) * (idx === 0 ? 1 : 0.88), t0);
+              g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.015);
+              o.connect(g); g.connect(out);
+              o.start(t0); o.stop(t0 + 0.018);
+            });
+          });
+        } else if (k === 'bell') {
+          [880, 1760, 2637].forEach((f, idx) => {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'sine'; o.frequency.value = f;
+            g.gain.setValueAtTime(0.24 / (idx + 1), now);
+            g.gain.exponentialRampToValueAtTime(0.0008, now + 1.4 / (idx + 1));
+            o.connect(g); g.connect(out);
+            o.start(now); o.stop(now + 1.45);
+          });
+        } else if (k === 'drop') {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(115, now);
+          o.frequency.exponentialRampToValueAtTime(34, now + 0.55);
+          g.gain.setValueAtTime(0.55, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+          o.connect(g); g.connect(out);
+          o.start(now); o.stop(now + 0.68);
+        } else if (k === 'chime') {
+          [523.25, 659.25, 783.99].forEach((f, idx) => {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'triangle'; o.frequency.value = f;
+            g.gain.setValueAtTime(0.001, now + idx * 0.04);
+            g.gain.linearRampToValueAtTime(0.16, now + idx * 0.04 + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.0008, now + 1.1);
+            o.connect(g); g.connect(out);
+            o.start(now + idx * 0.04); o.stop(now + 1.15);
+          });
+        }
+      }
+
+      function playBpmBeat(kind) {
+        if (!kind || kind === 'off') return;
+        const vol = Math.max(0, Math.min(1.5, ((state.bpmVol !== undefined ? state.bpmVol : 65) / 100)));
+        if (vol <= 0.001) return;
+        const ctx = typeof ensureAudioCtx === 'function' ? ensureAudioCtx() : null;
+        if (!ctx || !hypnoAudio.master) return;
+        const out = ctx.createGain();
+        out.gain.value = vol;
+        out.connect(hypnoAudio.master);
+        const now = ctx.currentTime + 0.005;
+        if (kind === 'tick') {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'triangle'; o.frequency.setValueAtTime(1250, now);
+          o.frequency.exponentialRampToValueAtTime(420, now + 0.03);
+          g.gain.setValueAtTime(0.22, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          o.connect(g); g.connect(out);
+          o.start(now); o.stop(now + 0.045);
+        } else if (kind === 'heart') {
+          [0, 0.17].forEach((off, idx) => {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(idx === 0 ? 78 : 62, now + off);
+            o.frequency.exponentialRampToValueAtTime(34, now + off + 0.11);
+            g.gain.setValueAtTime(idx === 0 ? 0.42 : 0.28, now + off);
+            g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.14);
+            o.connect(g); g.connect(out);
+            o.start(now + off); o.stop(now + off + 0.16);
+          });
+        } else if (kind === 'sub') {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(92, now);
+          o.frequency.exponentialRampToValueAtTime(38, now + 0.18);
+          g.gain.setValueAtTime(0.45, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          o.connect(g); g.connect(out);
+          o.start(now); o.stop(now + 0.24);
+        }
+      }
+
+      function fireTriggerCue(word, sound, color) {
+        trigFlashT = 1.0;
+        hapPulseT = 1.0;
+        trigFlashWord = word !== undefined ? word : (state.trigWord || '');
+        trigFlashCol = color || state.trigColor || '#f472b6';
+        playTriggerSound(sound || state.trigSound || 'snap');
+      }
+
+      function computeFractionationState() {
+        if (!state.fracEnabled) return { phase: 'deep', speedMult: 1, dimMult: 1, cue: '' };
+        const dDeep = Math.max(2, state.fracDeep || 24);
+        const dSurf = Math.max(1, state.fracSurf || 5);
+        const dBlk = Math.max(0.05, state.fracBlack || 0.4);
+        const total = dDeep + dSurf + dBlk;
+        const t = fracElapsed % total;
+        let phase = 'deep', speedMult = 1, dimMult = 1, cue = '';
+        if (t < dDeep) {
+          phase = 'deep';
+          speedMult = fracDropSurgeT > 0 ? (1 + fracDropSurgeT * 0.65) : 1;
+          dimMult = 1;
+        } else if (t < dDeep + dSurf) {
+          phase = 'surface';
+          speedMult = 0.25;
+          dimMult = 0.42;
+          cue = state.fracSurfTxt || 'EYES OPEN';
+        } else {
+          phase = 'blackout';
+          speedMult = 0.05;
+          dimMult = 0.04;
+          cue = '';
+        }
+        return { phase, speedMult, dimMult, cue };
+      }
+
+      function computeEffectiveBpm() {
+        const base = Math.max(30, Math.min(200, state.bpm || 72));
+        const c = state.bpmCurve || 'steady';
+        if (c === 'build') {
+          const t = bpmCurveElapsed % 53;
+          const mult = t < 45 ? (1 + 0.65 * (t / 45)) : 1.65;
+          return base * mult;
+        }
+        if (c === 'edge') {
+          const t = bpmCurveElapsed % 40;
+          const mult = t < 30 ? (0.85 + 0.9 * (t / 30)) : 0.35;
+          return base * mult;
+        }
+        if (c === 'tease') {
+          const mult = 1.12 + 0.42 * Math.sin(bpmCurveElapsed * 0.23) * Math.cos(bpmCurveElapsed * 0.11);
+          return base * mult;
+        }
+        return base;
+      }
+
+      function stepPhaseA(dt) {
+        if (trigFlashT > 0) trigFlashT = Math.max(0, trigFlashT - dt * 1.65);
+        if (fracDropSurgeT > 0) fracDropSurgeT = Math.max(0, fracDropSurgeT - dt * 0.45);
+        if (!state.paused) {
+          if (state.fracEnabled) {
+            fracElapsed += dt;
+            const fs = computeFractionationState();
+            if (fracLastPhase !== 'deep' && fs.phase === 'deep') {
+              fracDropSurgeT = 1.0;
+              fireTriggerCue(state.fracDropTxt || 'DROP DEEPER', state.trigSound || 'snap', state.trigColor);
+            }
+            fracLastPhase = fs.phase;
+          }
+          if (state.cdMode && state.cdMode !== 'off') {
+            cdElapsed += dt;
+          }
+          if (state.bpmEnabled) {
+            bpmCurveElapsed += dt;
+            const effBpm = computeEffectiveBpm();
+            const prevBeat = Math.floor(bpmPhase);
+            bpmPhase += (effBpm / 60) * dt;
+            if (Math.floor(bpmPhase) > prevBeat) {
+              bpmPulseVal = 1.0;
+              playBpmBeat(state.bpmSound);
+            }
+            bpmPulseVal = Math.max(0, bpmPulseVal - dt * 4.5);
+          } else {
+            bpmPulseVal = 0;
+          }
+        }
+        // Apply Comfort Saturation + Master Dimmer + Fractionation Dim + BPM Visual Pulse
+        const fs = computeFractionationState();
+        const sat = Math.max(0, Math.min(200, state.satPct !== undefined ? state.satPct : 100));
+        const baseDim = Math.max(10, Math.min(120, state.dimPct !== undefined ? state.dimPct : 100)) / 100;
+        const pulseBoost = state.bpmEnabled ? (1 + bpmPulseVal * (state.bpmVis / 100) * 0.28) : 1;
+        const effBright = Math.max(0.03, baseDim * fs.dimMult * pulseBoost);
+        const flt = (sat !== 100 || Math.abs(effBright - 1) > 0.005)
+          ? `saturate(${sat}%) brightness(${(effBright * 100).toFixed(1)}%)`
+          : '';
+        if (canvasGL.style.filter !== flt) canvasGL.style.filter = flt;
+        if (canvas2D.style.filter !== flt) canvas2D.style.filter = flt;
+        const mLayer = document.getElementById('stage-media-layer');
+        if (mLayer && mLayer.style.filter !== flt) mLayer.style.filter = flt;
+        return fs.speedMult;
+      }
+
+      function drawPhaseAOverlays(ctx, w, h) {
+        const minDim = Math.min(w, h);
+        // 1. BPM Visual Pulse Ring
+        if (state.bpmEnabled && bpmPulseVal > 0.02 && state.bpmVis > 0) {
+          ctx.save();
+          const a = bpmPulseVal * (state.bpmVis / 100) * 0.28;
+          const r = minDim * (0.24 + (1 - bpmPulseVal) * 0.28);
+          ctx.strokeStyle = state.trigColor || '#f472b6';
+          ctx.globalAlpha = a;
+          ctx.lineWidth = Math.max(2, minDim * 0.006 * bpmPulseVal);
+          ctx.beginPath();
+          ctx.arc(w * 0.5, h * 0.5, r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        // 2. Countdown Overlay
+        if (state.cdMode && state.cdMode !== 'off') {
+          const stepSec = Math.max(0.3, state.cdStep || 1.4);
+          let seq = ['10','9','8','7','6','5','4','3','2','1'];
+          if (state.cdMode === '5') seq = ['5','4','3','2','1'];
+          else if (state.cdMode === 'tease') seq = ['3','2','1','DROP'];
+          const idx = Math.floor(cdElapsed / stepSec) % seq.length;
+          const frac = (cdElapsed % stepSec) / stepSec;
+          const label = seq[idx];
+          const alpha = Math.sin(Math.min(1, frac) * Math.PI);
+          const sc = 0.85 + 0.35 * frac;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(0.92, alpha * 1.15));
+          ctx.font = `900 ${Math.round(minDim * (label.length > 2 ? 0.14 : 0.22) * sc)}px system-ui, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.shadowColor = state.trigColor || '#f472b6';
+          ctx.shadowBlur = 24;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(label, w * 0.5, h * 0.5);
+          ctx.restore();
+        }
+        // 3. Fractionation Surface Cue
+        if (state.fracEnabled) {
+          const fs = computeFractionationState();
+          if (fs.phase === 'surface' && fs.cue) {
+            ctx.save();
+            ctx.globalAlpha = 0.9;
+            ctx.font = `700 ${Math.round(minDim * 0.06)}px system-ui, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = '#000';
+            ctx.shadowBlur = 14;
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillText(fs.cue, w * 0.5, h * 0.5);
+            ctx.restore();
+          }
+        }
+        // 4. Trigger Anchor Flash & Word
+        if (trigFlashT > 0.01) {
+          ctx.save();
+          const a = trigFlashT * ((state.trigAlpha !== undefined ? state.trigAlpha : 65) / 100);
+          ctx.fillStyle = trigFlashCol || '#f472b6';
+          ctx.globalAlpha = a * 0.55;
+          ctx.fillRect(0, 0, w, h);
+          if (trigFlashWord) {
+            ctx.globalAlpha = Math.min(1, trigFlashT * 1.35);
+            ctx.font = `900 ${Math.round(minDim * 0.13 * (0.9 + 0.25 * (1 - trigFlashT)))}px system-ui, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = '#000';
+            ctx.shadowBlur = 20;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(trigFlashWord, w * 0.5, h * 0.5);
+          }
+          ctx.restore();
+        }
+      }
+
+
+      // =========================================================================
+      // Phase B Engine: Multi-Stage Session Sequencer, Safe Wake & Interactive Modes
+      // =========================================================================
+      let seqElapsed = 0;
+      let seqActiveIdx = -1;
+      let wakeActive = false;
+      let wakeTimer = 0;
+      let intHolding = false;
+      let intDepth = 0;
+      let intMantraIdx = 0;
+      let intMantraCount = 0;
+      let intTrackT = 0;
+      let intTrackLock = 0;
+      let intPtrNormX = 0.5;
+      let intPtrNormY = 0.5;
+      let intPtrActive = false;
+
+      const btnSafeWake = document.getElementById('btn-safe-wake');
+      const wakeOverlay = document.getElementById('wake-overlay');
+      const wakeTitleTxt = document.getElementById('wake-title-txt');
+      const btnWakeDismiss = document.getElementById('btn-wake-dismiss');
+      const intMantraBar = document.getElementById('int-mantra-bar');
+      const intMantraPrompt = document.getElementById('int-mantra-prompt');
+      const intMantraInput = document.getElementById('int-mantra-input');
+      const intMantraMeta = document.getElementById('int-mantra-meta');
+
+      function getMantraLines() {
+        return (state.intMantras || 'I DROP DEEPER').split('\n').map((s) => s.trim()).filter(Boolean);
+      }
+
+      function refreshInteractiveUI() {
+        const showWake = state.seqWakeBtn && (state.seqEnabled || (state.intMode && state.intMode !== 'off') || state.fracEnabled);
+        if (btnSafeWake) btnSafeWake.style.display = (showWake && !wakeActive) ? 'inline-flex' : 'none';
+        const isMantra = state.intMode === 'mantra_tap' || state.intMode === 'mantra_type';
+        if (intMantraBar) {
+          intMantraBar.classList.toggle('open', isMantra && !wakeActive);
+          if (isMantra) {
+            const lines = getMantraLines();
+            const cur = lines[intMantraIdx % Math.max(1, lines.length)] || 'I DROP DEEPER';
+            if (intMantraPrompt) intMantraPrompt.textContent = cur;
+            if (intMantraInput) intMantraInput.style.display = state.intMode === 'mantra_type' ? 'block' : 'none';
+            if (intMantraMeta) {
+              intMantraMeta.textContent = state.intMode === 'mantra_type'
+                ? `Type exact phrase · Reinforced: ${intMantraCount}`
+                : `Tap phrase to affirm · Reinforced: ${intMantraCount}`;
+            }
+          }
+        }
+      }
+
+      function triggerSafeWake() {
+        wakeActive = true;
+        wakeTimer = 0;
+        state.paused = true;
+        state.fracEnabled = false;
+        state.bpmEnabled = false;
+        state.binEnabled = false;
+        if (typeof stopBinauralNodes === 'function') stopBinauralNodes();
+        if (typeof stopDroneNodes === 'function') stopDroneNodes();
+        if (typeof stopAllHaptics === 'function') stopAllHaptics();
+        if (typeof window.speechSynthesis !== 'undefined') try { window.speechSynthesis.cancel(); } catch (_) {}
+        if (liveWhisperEl) try { liveWhisperEl.pause(); } catch (_) {}
+        playTriggerSound('chime');
+        if (wakeOverlay) wakeOverlay.classList.add('open');
+        if (wakeTitleTxt) wakeTitleTxt.textContent = 'RISING… 1… 2… 3… WIDE AWAKE'; if (liveClient.connected) sendSubjectTelemetry({ woken: true });
+        refreshInteractiveUI();
+      }
+
+      if (btnSafeWake) btnSafeWake.addEventListener('click', triggerSafeWake);
+      const btnViewerHap = document.getElementById('btn-viewer-haptics');
+      if (btnViewerHap) btnViewerHap.addEventListener('click', () => connectHaptics());
+      if (btnWakeDismiss) {
+        btnWakeDismiss.addEventListener('click', () => {
+          wakeActive = false;
+          if (wakeOverlay) wakeOverlay.classList.remove('open');
+          refreshInteractiveUI();
+        });
+      }
+
+      function advanceMantra() {
+        const lines = getMantraLines();
+        const cur = lines[intMantraIdx % Math.max(1, lines.length)] || 'OBEY';
+        intMantraCount++; liveClient.lastMantra = cur; if (liveClient.connected) sendSubjectTelemetry();
+        intMantraIdx = (intMantraIdx + 1) % Math.max(1, lines.length);
+        fireTriggerCue(cur, state.trigSound || 'clicker', state.trigColor);
+        if (intMantraInput) intMantraInput.value = '';
+        refreshInteractiveUI();
+      }
+
+      if (intMantraPrompt) {
+        intMantraPrompt.addEventListener('click', () => {
+          if (state.intMode === 'mantra_tap') advanceMantra();
+        });
+      }
+      if (intMantraInput) {
+        intMantraInput.addEventListener('input', () => {
+          if (state.intMode !== 'mantra_type') return;
+          const lines = getMantraLines();
+          const cur = (lines[intMantraIdx % Math.max(1, lines.length)] || '').trim().toLowerCase();
+          if (cur && intMantraInput.value.trim().toLowerCase() === cur) {
+            advanceMantra();
+          }
+        });
+      }
+
+      // Pointer hold & tracking listeners on window (ignores clicks inside UI controls)
+      function isStageTarget(el) {
+        if (!el) return true;
+        return el === canvasGL || el === canvas2D || el === canvasOverlay || el === document.body;
+      }
+      window.addEventListener('pointerdown', (e) => {
+        if (isStageTarget(e.target)) {
+          intHolding = true;
+          intPtrActive = true;
+          intPtrNormX = e.clientX / Math.max(1, window.innerWidth);
+          intPtrNormY = e.clientY / Math.max(1, window.innerHeight);
+        }
+      });
+      window.addEventListener('pointermove', (e) => {
+        intPtrNormX = e.clientX / Math.max(1, window.innerWidth);
+        intPtrNormY = e.clientY / Math.max(1, window.innerHeight);
+        intPtrActive = true;
+      });
+      window.addEventListener('pointerup', () => { intHolding = false; });
+      window.addEventListener('pointercancel', () => { intHolding = false; });
+
+      function computeSequencerState() {
+        if (!state.seqEnabled || !Array.isArray(state.seqStages) || !state.seqStages.length) {
+          return { active: false, idx: -1, stage: null, stageElapsed: 0, totalDur: 0 };
+        }
+        let total = 0;
+        for (const st of state.seqStages) total += Math.max(5, Number(st.dur) || 30);
+        const t = Math.min(seqElapsed, total);
+        let acc = 0;
+        for (let i = 0; i < state.seqStages.length; i++) {
+          const st = state.seqStages[i];
+          const d = Math.max(5, Number(st.dur) || 30);
+          if (t < acc + d || i === state.seqStages.length - 1) {
+            return { active: true, idx: i, stage: st, stageElapsed: t - acc, totalDur: total, done: seqElapsed >= total };
+          }
+          acc += d;
+        }
+        return { active: false, idx: -1, stage: null, stageElapsed: 0, totalDur: total };
+      }
+
+      function stepPhaseB(dt, effPeriod) {
+        refreshInteractiveUI();
+        if (wakeActive) {
+          wakeTimer += dt;
+          return { period: effPeriod * 4, dimMult: 1 };
+        }
+        let outPeriod = effPeriod;
+        let dimMult = 1;
+
+        // 1. Multi-Stage Session Sequencer
+        if (state.seqEnabled && Array.isArray(state.seqStages) && state.seqStages.length && !state.paused) {
+          seqElapsed += dt;
+          const sq = computeSequencerState();
+          if (sq.active && sq.stage) {
+            if (sq.idx !== seqActiveIdx) {
+              seqActiveIdx = sq.idx;
+              if (sq.stage.mode >= 0 && sq.stage.mode < MODE_INFO.length) {
+                state.customActive = false;
+                state.mode = sq.stage.mode;
+                if (typeof syncEngineVisibility === 'function') syncEngineVisibility();
+              }
+              if (sq.stage.pal >= 0 && sq.stage.pal <= 6) {
+                state.palette = sq.stage.pal;
+              }
+              if (typeof renderSeqStagesList === 'function') renderSeqStagesList();
+            }
+            if (sq.stage.period > 0) outPeriod = sq.stage.period;
+            if (sq.stage.dim > 0) dimMult *= Math.max(0.2, Math.min(1.2, sq.stage.dim / 100));
+            if (state.binEnabled && sq.stage.binHz > 0 && hypnoAudio.ctx) {
+              hypnoAudio.currentBeatHz += (sq.stage.binHz - hypnoAudio.currentBeatHz) * Math.min(1, dt * 0.8);
+            }
+            if (sq.done && state.seqWakeBtn) {
+              triggerSafeWake();
+            }
+          }
+        }
+
+        // 2. Interactive Modes
+        if (state.intMode === 'hold') {
+          if (intHolding) {
+            intDepth = Math.min(1, intDepth + dt * 0.18);
+            outPeriod = outPeriod / (1 + intDepth * 0.85);
+            dimMult *= (0.75 + 0.35 * intDepth);
+          } else {
+            intDepth = Math.max(0, intDepth - dt * 0.35);
+            outPeriod = outPeriod * 3.5;
+            dimMult *= 0.48;
+          }
+        } else if (state.intMode === 'track') {
+          if (!state.paused) intTrackT += dt * 0.55;
+          const tx = 0.5 + 0.28 * Math.sin(intTrackT);
+          const ty = 0.5 + 0.22 * Math.sin(intTrackT * 2.0);
+          const dist = Math.hypot(intPtrNormX - tx, intPtrNormY - ty);
+          const onTarget = intPtrActive && dist < 0.14;
+          intTrackLock = onTarget ? Math.min(1, intTrackLock + dt * 0.9) : Math.max(0, intTrackLock - dt * 0.45);
+          outPeriod = outPeriod / (0.65 + 0.75 * intTrackLock);
+        }
+
+        return { period: outPeriod, dimMult };
+      }
+
+      function drawPhaseBOverlays(ctx, w, h) {
+        const minDim = Math.min(w, h);
+        // 1. Sequencer Stage Cue Banner
+        if (state.seqEnabled) {
+          const sq = computeSequencerState();
+          if (sq.active && sq.stage && sq.stage.cue) {
+            ctx.save();
+            ctx.globalAlpha = 0.82;
+            ctx.font = `700 ${Math.round(minDim * 0.036)}px system-ui, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = '#000';
+            ctx.shadowBlur = 12;
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillText(sq.stage.cue, w * 0.5, h * 0.16);
+            ctx.restore();
+          }
+        }
+
+        // 2. Hold-to-Deepen Interactive Ring
+        if (state.intMode === 'hold') {
+          const rBase = minDim * (0.11 + intDepth * 0.08);
+          ctx.save();
+          ctx.strokeStyle = intHolding ? '#f472b6' : '#7dd3fc';
+          ctx.lineWidth = Math.max(2.5, minDim * 0.005);
+          ctx.globalAlpha = intHolding ? 0.85 : 0.55;
+          ctx.beginPath();
+          ctx.arc(w * 0.5, h * 0.5, rBase, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.06, intDepth));
+          ctx.stroke();
+          ctx.font = `700 ${Math.round(minDim * 0.026)}px system-ui, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowColor = '#000';
+          ctx.shadowBlur = 10;
+          ctx.fillText(intHolding ? `DEPTH ${Math.round(intDepth * 100)}%` : 'HOLD TO DEEPEN', w * 0.5, h * 0.5 + rBase + 22);
+          ctx.restore();
+        }
+
+        // 3. Drifting Target Tracking Orb
+        if (state.intMode === 'track') {
+          const tx = (0.5 + 0.28 * Math.sin(intTrackT)) * w;
+          const ty = (0.5 + 0.22 * Math.sin(intTrackT * 2.0)) * h;
+          const orbR = Math.max(10, minDim * 0.024);
+          ctx.save();
+          ctx.shadowColor = intTrackLock > 0.4 ? '#f472b6' : '#7dd3fc';
+          ctx.shadowBlur = 18 + intTrackLock * 22;
+          ctx.fillStyle = intTrackLock > 0.4 ? '#fbcfe8' : '#e0f2fe';
+          ctx.globalAlpha = 0.55 + intTrackLock * 0.45;
+          ctx.beginPath();
+          ctx.arc(tx, ty, orbR * (0.85 + 0.3 * intTrackLock), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(tx, ty, orbR * 1.65, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.05, intTrackLock));
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+
+      // =========================================================================
+      // Phase C Engine: Whisper Mixer, 8D Stereo Pan + Echo, Offline TTS, Local Haptics
+      // =========================================================================
+      const liveWhisperEl = document.getElementById('live-whisper-el');
+      let pan8dPhase = 0;
+      let lastTtsCueIdx = -1;
+      let hapPulseT = 0;
+      let hapLastSentVal = -1;
+      let hapLastSendMs = 0;
+
+      const audioFx = {
+        attachedMain: false,
+        attachedWhisper: false,
+        panMain: null,
+        panWhisper: null,
+        echoDelay: null,
+        echoWet: null,
+        echoFb: null
+      };
+
+      function ensureAudioFxNodes() {
+        const ctx = typeof ensureAudioCtx === 'function' ? ensureAudioCtx() : null;
+        if (!ctx || !hypnoAudio.master) return null;
+        if (!audioFx.echoDelay) {
+          audioFx.echoDelay = ctx.createDelay(1.0);
+          audioFx.echoDelay.delayTime.value = 0.28;
+          audioFx.echoFb = ctx.createGain();
+          audioFx.echoFb.gain.value = 0.34;
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass'; lp.frequency.value = 2400;
+          audioFx.echoWet = ctx.createGain();
+          audioFx.echoWet.gain.value = 0;
+          audioFx.echoDelay.connect(lp);
+          lp.connect(audioFx.echoFb);
+          audioFx.echoFb.connect(audioFx.echoDelay);
+          lp.connect(audioFx.echoWet);
+          audioFx.echoWet.connect(hypnoAudio.master);
+        }
+        return ctx;
+      }
+
+      function attachMediaToFx(mediaEl, isWhisper) {
+        if (!mediaEl) return;
+        const flag = isWhisper ? 'attachedWhisper' : 'attachedMain';
+        if (audioFx[flag]) return;
+        try {
+          const ctx = ensureAudioFxNodes();
+          if (!ctx) return;
+          const src = ctx.createMediaElementSource(mediaEl);
+          const panner = typeof ctx.createStereoPanner === 'function' ? ctx.createStereoPanner() : null;
+          if (panner) {
+            src.connect(panner);
+            panner.connect(hypnoAudio.master);
+            if (audioFx.echoDelay) panner.connect(audioFx.echoDelay);
+            if (isWhisper) audioFx.panWhisper = panner;
+            else audioFx.panMain = panner;
+          } else {
+            src.connect(hypnoAudio.master);
+            if (audioFx.echoDelay) src.connect(audioFx.echoDelay);
+          }
+          audioFx[flag] = true;
+        } catch (_) {
+          // Cross-origin audio without CORS headers falls back to native playback
+        }
+      }
+
+      function speakTtsCue(text) {
+        if (!state.ttsEnabled || !text || typeof window.speechSynthesis === 'undefined') return;
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.rate = Math.max(0.4, Math.min(2.0, state.ttsRate || 0.85));
+          u.pitch = Math.max(0.4, Math.min(2.0, state.ttsPitch || 0.92));
+          u.volume = Math.max(0, Math.min(1, (state.ttsVol !== undefined ? state.ttsVol : 80) / 100));
+          if (state.ttsVoice) {
+            const vs = window.speechSynthesis.getVoices();
+            const match = vs.find((v) => v.name === state.ttsVoice);
+            if (match) u.voice = match;
+          }
+          window.speechSynthesis.speak(u);
+        } catch (_) {}
+      }
+
+      // --- Optional Local Intiface Central / Buttplug v3 WebSocket Bridge ---
+      const haptics = {
+        ws: null,
+        connected: false,
+        msgId: 1,
+        devices: [],
+        status: 'Disconnected'
+      };
+
+      function updateHapticsStatus(msg) {
+        haptics.status = msg;
+
+        const vBtn = document.getElementById('btn-viewer-haptics');
+        if (vBtn) {
+          vBtn.textContent = haptics.connected ? `⚡ Haptics (${haptics.devices.length})` : '⚡ Connect Haptics';
+          vBtn.classList.toggle('active', haptics.connected);
+        }
+      }
+
+      function sendBp(obj) {
+        if (!haptics.ws || haptics.ws.readyState !== 1) return;
+        const key = Object.keys(obj)[0];
+        obj[key].Id = haptics.msgId++;
+        try { haptics.ws.send(JSON.stringify([obj])); } catch (_) {}
+      }
+
+      function setHapticsIntensity(normVal) {
+        if (!haptics.connected || !haptics.devices.length) return;
+        const maxScale = Math.max(0, Math.min(1, (state.hapMax || 70) / 100));
+        const clamped = Math.max(0, Math.min(1, normVal)) * maxScale;
+        const now = performance.now();
+        if (Math.abs(clamped - hapLastSentVal) < 0.03 && clamped > 0.001 && (now - hapLastSendMs) < 120) return;
+        if (clamped === 0 && hapLastSentVal === 0) return;
+        hapLastSentVal = clamped;
+        hapLastSendMs = now;
+        haptics.devices.forEach((dev) => {
+          sendBp({
+            ScalarCmd: {
+              DeviceIndex: dev.DeviceIndex,
+              Scalars: [{ Index: 0, Scalar: Number(clamped.toFixed(3)), ActuatorType: 'Vibrate' }]
+            }
+          });
+        });
+      }
+
+      function stopAllHaptics() {
+        hapPulseT = 0;
+        setHapticsIntensity(0);
+        if (haptics.connected) sendBp({ StopAllDevices: {} });
+      }
+
+      function disconnectHaptics() {
+        stopAllHaptics();
+        if (haptics.ws) { try { haptics.ws.close(); } catch (_) {} haptics.ws = null; }
+        haptics.connected = false;
+        haptics.devices = [];
+        updateHapticsStatus('Disconnected');
+      }
+
+      function connectHaptics(urlOverride) {
+        if (haptics.connected) { disconnectHaptics(); return; }
+        const url = (urlOverride || state.hapUrl || 'ws://127.0.0.1:12345').trim();
+        updateHapticsStatus('Connecting…');
+        try {
+          const ws = new WebSocket(url);
+          haptics.ws = ws;
+          ws.onopen = () => {
+            haptics.connected = true;
+            updateHapticsStatus('Handshaking…');
+            sendBp({ RequestServerInfo: { ClientName: 'Hyperlog Studio', MessageVersion: 3 } });
+          };
+          ws.onmessage = (ev) => {
+            try {
+              const msgs = JSON.parse(ev.data);
+              (Array.isArray(msgs) ? msgs : []).forEach((m) => {
+                if (m.ServerInfo) {
+                  sendBp({ StartScanning: {} });
+                  sendBp({ RequestDeviceList: {} });
+                  updateHapticsStatus('Connected · Scanning…');
+                } else if (m.DeviceList && Array.isArray(m.DeviceList.Devices)) {
+                  haptics.devices = m.DeviceList.Devices;
+                  updateHapticsStatus(`Connected · ${haptics.devices.length} device(s)`);
+                } else if (m.DeviceAdded) {
+                  if (!haptics.devices.some((d) => d.DeviceIndex === m.DeviceAdded.DeviceIndex)) {
+                    haptics.devices.push(m.DeviceAdded);
+                  }
+                  updateHapticsStatus(`Connected · ${haptics.devices.length} device(s)`);
+                } else if (m.DeviceRemoved) {
+                  haptics.devices = haptics.devices.filter((d) => d.DeviceIndex !== m.DeviceRemoved.DeviceIndex);
+                  updateHapticsStatus(`Connected · ${haptics.devices.length} device(s)`);
+                }
+              });
+            } catch (_) {}
+          };
+          ws.onerror = () => {
+            haptics.connected = false;
+            updateHapticsStatus('Local Intiface not found');
+          };
+          ws.onclose = () => {
+            haptics.connected = false;
+            haptics.devices = [];
+            if (haptics.status.startsWith('Connected')) updateHapticsStatus('Disconnected');
+          };
+        } catch (_) {
+          updateHapticsStatus('Invalid WebSocket URL');
+        }
+      }
+
+      function stepPhaseC(dt) {
+        // 1. 8D Stereo Orbit Panning & Echo Wet Gain
+        if (audioFx.echoWet && hypnoAudio.ctx) {
+          const wet = Math.max(0, Math.min(0.75, (state.audEcho || 0) / 100));
+          audioFx.echoWet.gain.setTargetAtTime(wet, hypnoAudio.ctx.currentTime, 0.06);
+        }
+        if (state.audPan8d && !state.paused) {
+          pan8dPhase += dt * (state.audPanSpeed || 0.25) * Math.PI * 2;
+          const pVal = Math.sin(pan8dPhase) * 0.88;
+          if (audioFx.panMain && hypnoAudio.ctx) audioFx.panMain.pan.setTargetAtTime(pVal, hypnoAudio.ctx.currentTime, 0.04);
+          if (audioFx.panWhisper && hypnoAudio.ctx) audioFx.panWhisper.pan.setTargetAtTime(-pVal, hypnoAudio.ctx.currentTime, 0.04);
+        } else {
+          if (audioFx.panMain && hypnoAudio.ctx) audioFx.panMain.pan.setTargetAtTime(0, hypnoAudio.ctx.currentTime, 0.08);
+          if (audioFx.panWhisper && hypnoAudio.ctx) audioFx.panWhisper.pan.setTargetAtTime(0, hypnoAudio.ctx.currentTime, 0.08);
+        }
+
+        // 2. Local Haptics Output
+        if (hapPulseT > 0) hapPulseT = Math.max(0, hapPulseT - dt * 2.2);
+        if (haptics.connected) {
+          if (state.paused || wakeActive || !state.hapSource || state.hapSource === 'off') {
+            setHapticsIntensity(0);
+          } else if (state.hapSource === 'bpm') {
+            setHapticsIntensity(Math.max(hapPulseT, bpmPulseVal));
+          } else if (state.hapSource === 'spiral') {
+            setHapticsIntensity(Math.max(hapPulseT, 0.2 + 0.8 * (0.5 + 0.5 * Math.sin(state.tau * Math.PI * 2))));
+          } else if (state.hapSource === 'hold') {
+            setHapticsIntensity(Math.max(hapPulseT, intHolding ? intDepth : 0));
+          } else if (state.hapSource === 'trigger') {
+            setHapticsIntensity(Math.max(hapPulseT, trigFlashT));
+          }
+        }
+      }
+
+
+      // =========================================================================
+      // Live Director Shared WebRTC Transport (PeerJS 1-Click + Manual SDP Fallback)
+      // =========================================================================
+      let liveCueState = { text: '', rem: 0, dur: 3.5, color: '#ffffff' };
+
+      function showLiveInjectedCue(text, dur, color, speak, sound) {
+        if (text) {
+          liveCueState = {
+            text: String(text),
+            rem: Math.max(0.6, Number(dur) || 3.5),
+            dur: Math.max(0.6, Number(dur) || 3.5),
+            color: color || '#ffffff'
+          };
+        }
+        if (sound && sound !== 'none' && sound !== 'off') {
+          fireTriggerCue(text ? '' : state.trigWord, sound, color || state.trigColor);
+        }
+        if (speak && text && typeof speakTtsCue === 'function') {
+          const prev = state.ttsEnabled;
+          state.ttsEnabled = true;
+          speakTtsCue(String(text));
+          state.ttsEnabled = prev;
+        }
+      }
+
+      function stepAndDrawLiveCue(ctx, w, h, dt) {
+        if (liveCueState.rem <= 0 || !liveCueState.text) return;
+        liveCueState.rem = Math.max(0, liveCueState.rem - dt);
+        const prog = 1 - (liveCueState.rem / Math.max(0.1, liveCueState.dur));
+        const fade = prog < 0.15 ? (prog / 0.15) : (prog > 0.8 ? (1 - prog) / 0.2 : 1);
+        const minDim = Math.min(w, h);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(0.96, fade));
+        ctx.font = `800 ${Math.round(minDim * 0.068)}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = '#000000';
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = liveCueState.color || '#ffffff';
+        const maxW = w * 0.84;
+        ctx.fillText(liveCueState.text, w * 0.5, h * 0.32, maxW);
+        ctx.restore();
+      }
+
+      function loadPeerJsLib() {
+        return new Promise((resolve, reject) => {
+          if (typeof window.Peer === 'function') { resolve(window.Peer); return; }
+          const urls = [
+            'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
+            'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'
+          ];
+          let idx = 0;
+          function tryNext() {
+            if (idx >= urls.length) { reject(new Error('Could not load PeerJS signaling library (offline or blocked). Use Server-Free Manual WebRTC fallback below.')); return; }
+            const sc = document.createElement('script');
+            sc.src = urls[idx++];
+            sc.async = true;
+            sc.onload = () => {
+              if (typeof window.Peer === 'function') resolve(window.Peer);
+              else tryNext();
+            };
+            sc.onerror = tryNext;
+            document.head.appendChild(sc);
+          }
+          tryNext();
+        });
+      }
+
+      function encodeSdpCode(obj) {
+        const str = JSON.stringify(obj);
+        return 'HLW1:' + btoa(unescape(encodeURIComponent(str)));
+      }
+      function decodeSdpCode(code) {
+        const clean = (code || '').trim().replace(/^HLW1:/, '');
+        return JSON.parse(decodeURIComponent(escape(atob(clean))));
+      }
+
+
+      // =========================================================================
+      // Viewer Live Subject Receiver (PeerJS 1-Click + Server-Free Manual WebRTC)
+      // =========================================================================
+      const liveClient = {
+        peer: null,
+        conn: null,
+        pc: null,
+        dc: null,
+        roomId: '',
+        connected: false,
+        lastMantra: ''
+      };
+
+      function sendSubjectTelemetry(extra) {
+        const pkt = Object.assign({
+          t: 'stat',
+          holding: !!intHolding,
+          depth: Number((intDepth || 0).toFixed(2)),
+          mantraCount: intMantraCount || 0,
+          lastMantra: liveClient.lastMantra || '',
+          hapticsCount: haptics.devices ? haptics.devices.length : 0,
+          paused: !!state.paused,
+          woken: !!wakeActive
+        }, extra || {});
+        try {
+          if (liveClient.conn && liveClient.conn.open) liveClient.conn.send(pkt);
+          else if (liveClient.dc && liveClient.dc.readyState === 'open') liveClient.dc.send(JSON.stringify(pkt));
+        } catch (_) {}
+      }
+
+      function handleDirectorCommand(msg) {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.t === 'sync' && msg.cfg) {
+          const expanded = expandCompactConfig(msg.cfg);
+          if (expanded) {
+            const wasGate = waitingForGate;
+            applyConfig(expanded);
+            if (!wasGate) {
+              waitingForGate = false;
+              gateBackdrop.classList.add('hidden');
+            }
+          }
+        } else if (msg.t === 'cue') {
+          showLiveInjectedCue(msg.text, msg.dur, msg.color, msg.speak, msg.sound);
+        } else if (msg.t === 'trig') {
+          fireTriggerCue(msg.word, msg.sound, msg.color);
+        } else if (msg.t === 'hap') {
+          hapPulseT = 1.0;
+          setHapticsIntensity(msg.val || 0.85);
+          setTimeout(() => setHapticsIntensity(0), Math.min(2000, msg.ms || 400));
+        } else if (msg.t === 'frac') {
+          if (msg.action === 'surface') {
+            state.fracEnabled = true;
+            fracElapsed = (state.fracDeep || 24) + 0.1;
+            fracLastPhase = 'surface';
+          } else if (msg.action === 'drop') {
+            fracDropSurgeT = 1.0;
+            fracElapsed = 0;
+            fracLastPhase = 'deep';
+            fireTriggerCue(state.fracDropTxt || 'DROP DEEPER', state.trigSound || 'snap', state.trigColor);
+          }
+        } else if (msg.t === 'nudge') {
+          if (typeof msg.period === 'number') state.period = msg.period;
+          if (typeof msg.dim === 'number') state.dimPct = msg.dim;
+          if (typeof msg.binHz === 'number') hypnoAudio.currentBeatHz = msg.binHz;
+          if (typeof msg.bpm === 'number') state.bpm = msg.bpm;
+          if (typeof msg.paused === 'boolean') state.paused = msg.paused;
+        } else if (msg.t === 'wake') {
+          triggerSafeWake();
+        }
+      }
+
+      async function connectToLiveRoom(roomId) {
+        liveClient.roomId = roomId;
+        const badge = document.getElementById('viewer-live-badge');
+        if (badge) { badge.style.display = 'inline-flex'; badge.textContent = 'Connecting Live…'; }
+        try {
+          const Peer = await loadPeerJsLib();
+          const peer = new Peer({ debug: 0 });
+          liveClient.peer = peer;
+          peer.on('open', () => {
+            const conn = peer.connect(roomId, { reliable: true });
+            liveClient.conn = conn;
+            conn.on('open', () => {
+              liveClient.connected = true;
+              if (badge) badge.textContent = '● Live Session';
+              sendSubjectTelemetry();
+            });
+            conn.on('data', handleDirectorCommand);
+            conn.on('close', () => {
+              liveClient.connected = false;
+              if (badge) badge.textContent = 'Live Ended';
+            });
+          });
+          peer.on('error', () => {
+            if (badge) badge.textContent = 'Live Offline';
+          });
+        } catch (_) {
+          if (badge) badge.textContent = 'Live Blocked';
+        }
+      }
+
+      // Server-Free Manual WebRTC Fallback (Subject)
+      const taVManOffer = document.getElementById('ta-vman-offer');
+      const btnVManAnswer = document.getElementById('btn-vman-answer');
+      const taVManAnswer = document.getElementById('ta-vman-answer');
+      if (btnVManAnswer) {
+        btnVManAnswer.addEventListener('click', async () => {
+          if (!taVManOffer || !taVManOffer.value.trim()) return;
+          try {
+            const offer = decodeSdpCode(taVManOffer.value.trim());
+            const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+            liveClient.pc = pc;
+            pc.ondatachannel = (ev) => {
+              const dc = ev.channel;
+              liveClient.dc = dc;
+              dc.onopen = () => {
+                liveClient.connected = true;
+                loaderBackdrop.classList.add('hidden');
+                const badge = document.getElementById('viewer-live-badge');
+                if (badge) { badge.style.display = 'inline-flex'; badge.textContent = '● Live P2P'; }
+                sendSubjectTelemetry();
+              };
+              dc.onmessage = (m) => { try { handleDirectorCommand(JSON.parse(m.data)); } catch (_) {} };
+            };
+            await pc.setRemoteDescription(new RTCSessionDescription(offer));
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            await new Promise((resolve) => {
+              if (pc.iceGatheringState === 'complete') { resolve(); return; }
+              const t = setTimeout(resolve, 2500);
+              pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); resolve(); } };
+            });
+            if (taVManAnswer) taVManAnswer.value = encodeSdpCode(pc.localDescription);
+            loaderStatus.textContent = 'Copy the Answer code back to your hypnotist to finish connecting.';
+          } catch (_) {
+            loaderStatus.textContent = 'Invalid Offer code. Paste the full HLW1:... code from Studio.';
+          }
+        });
+      }
+
+      setInterval(() => {
+        if (liveClient.connected) sendSubjectTelemetry();
+      }, 1200);
+
       function parseCueMarkup(rawLine) {
         let text = rawLine;
-        const meta = { dur: null, gap: null, color: null, sizeMult: 1, sizePx: null, pauseOnly: false };
+        const meta = { dur: null, gap: null, color: null, sizeMult: 1, sizePx: null, pauseOnly: false, trigger: null };
+        text = text.replace(/\[(trigger|snap|clicker|bell|drop|chime|pulse)\]/gi, (_, tk) => {
+          const l = tk.toLowerCase();
+          meta.trigger = l === 'trigger' ? (state.trigSound || 'snap') : l;
+          return '';
+        });
         text = text.replace(/\[(dur|gap|color|size|pause)\s+([^\]]+)\]/gi, (_, key, val) => {
           const k = key.toLowerCase(), v = val.trim();
           if (k === 'dur') { const n = parseFloat(v); if (n > 0) meta.dur = n; }
@@ -2388,6 +3953,31 @@
 
       function drawTextOverlay(ctx, w, h, frameIdx) {
         const minDim = Math.min(w, h);
+
+        // Multi-Image Subliminal Deck
+        if (!waitingForGate && state.imgDeckEnabled && state.imgDeck.length > 0) {
+          const activeDeck = computeDeckActiveItem(deckElapsed);
+          if (activeDeck && activeDeck.visible && activeDeck.item) {
+            const it = activeDeck.item;
+            const dImg = getDeckImageEl(it);
+            if (dImg && dImg.complete && dImg.naturalWidth > 0) {
+              ctx.save();
+              ctx.globalAlpha = (it.alpha !== undefined ? it.alpha : 85) / 100;
+              ctx.globalCompositeOperation = it.blend || 'source-over';
+              const asp = dImg.naturalWidth / Math.max(1, dImg.naturalHeight);
+              const sc = (it.scale !== undefined ? it.scale : 45) / 100;
+              let dw = minDim * sc, dh = dw / asp;
+              if (dh > minDim * sc) { dh = minDim * sc; dw = dh * asp; }
+              let px = (it.x !== undefined ? it.x : 50) / 100, py = (it.y !== undefined ? it.y : 50) / 100;
+              if (state.imgDeckRandPos) {
+                px = 0.16 + hash01(activeDeck.step * 43 + 11) * 0.68;
+                py = 0.16 + hash01(activeDeck.step * 79 + 307) * 0.68;
+              }
+              ctx.drawImage(dImg, px * w - dw * 0.5, py * h - dh * 0.5, dw, dh);
+              ctx.restore();
+            }
+          }
+        }
 
         // Breathing Pacer
         if (state.pacerEnabled) {
@@ -2635,6 +4225,7 @@
         if (o.V && o.V.u) {
           cfg.vid = {
             enabled: true, url: o.V.u,
+            vf: !!o.V.vf, vd: o.V.vd, vg: o.V.vg, vj: o.V.vj,
             blend: o.V.b || 'normal',
             alpha: o.V.al !== undefined ? o.V.al : 75,
             scale: o.V.sc !== undefined ? o.V.sc : 70,
@@ -2659,6 +4250,10 @@
         if (o.S) cfg.S = o.S;
         if (o.F) cfg.F = o.F;
         if (o.G) cfg.G = o.G;
+        if (o.D) cfg.D = o.D;
+        if (o.H) cfg.H = o.H;
+        if (o.Q) cfg.Q = o.Q;
+        if (o.C) cfg.C = o.C;
         return cfg;
       }
 
@@ -2787,6 +4382,10 @@
           state.vidMuted = cfg.vid.muted !== false;
           state.vidLoop = cfg.vid.loop !== false;
           state.vidVol = typeof cfg.vid.vol === 'number' ? cfg.vid.vol : 80;
+          state.vidFlashEnabled = !!cfg.vid.vf;
+          state.vidFlashDur = typeof cfg.vid.vd === 'number' ? cfg.vid.vd : 0.35;
+          state.vidFlashGap = typeof cfg.vid.vg === 'number' ? cfg.vid.vg : 1.4;
+          state.vidFlashJitter = typeof cfg.vid.vj === 'number' ? cfg.vid.vj : 35;
           liveVidEl.src = state.vidUrl;
           if (state.vidEnabled) tryPlay(liveVidEl);
         } else {
@@ -2864,6 +4463,102 @@
           gateBackdrop.classList.add('hidden');
         }
 
+        if (cfg.H && typeof cfg.H === 'object') {
+          const H = cfg.H;
+          state.satPct = H.sa !== undefined ? H.sa : 100;
+          state.dimPct = H.dm !== undefined ? H.dm : 100;
+          state.vrSbs = !!H.vr;
+          state.vrIpd = H.ip || 0;
+          state.trigSound = H.ts || 'snap';
+          state.trigColor = H.tc || '#f472b6';
+          state.trigWord = H.tw !== undefined ? H.tw : 'DROP';
+          state.trigAlpha = H.ti !== undefined ? H.ti : 65;
+          state.trigVol = H.tv !== undefined ? H.tv : 75;
+          state.bpmVol = H.bvo !== undefined ? H.bvo : 65;
+          state.fracEnabled = !!H.fe;
+          state.fracDeep = H.fd || 24;
+          state.fracSurf = H.fs || 5;
+          state.fracBlack = H.fb || 0.4;
+          state.fracSurfTxt = H.fsu !== undefined ? H.fsu : 'EYES OPEN · BREATHE';
+          state.fracDropTxt = H.fdr !== undefined ? H.fdr : 'SLEEP · DROP DEEPER';
+          state.cdMode = H.cd || 'off';
+          state.cdStep = H.cds || 1.4;
+          state.bpmEnabled = !!H.be;
+          state.bpm = H.bp || 72;
+          state.bpmSound = H.bs || 'heart';
+          state.bpmVis = H.bv !== undefined ? H.bv : 45;
+          state.bpmCurve = H.bc || 'steady';
+        } else {
+          state.satPct = 100; state.dimPct = 100; state.vrSbs = false; state.vrIpd = 0;
+          state.fracEnabled = false; state.cdMode = 'off'; state.bpmEnabled = false;
+        }
+        fracElapsed = 0; fracLastPhase = 'deep'; cdElapsed = 0; bpmPhase = 0; bpmCurveElapsed = 0;
+        if (typeof syncPhaseAUI === 'function') syncPhaseAUI();
+                if (cfg.Q && typeof cfg.Q === 'object') {
+          const Q = cfg.Q;
+          state.seqEnabled = !!Q.se;
+          state.seqWakeBtn = Q.wb !== 0;
+          if (Array.isArray(Q.st) && Q.st.length) {
+            state.seqStages = Q.st.map((a) => ({
+              name: a[0] || 'Stage', dur: Number(a[1]) || 45, mode: a[2] !== undefined ? a[2] : -1,
+              pal: a[3] !== undefined ? a[3] : -1, period: Number(a[4]) || 8,
+              binHz: Number(a[5]) || 8, dim: Number(a[6]) || 100, cue: a[7] || ''
+            }));
+          }
+          state.intMode = Q.im || 'off';
+          if (typeof Q.mp === 'string') state.intMantras = Q.mp;
+        } else {
+          state.seqEnabled = false;
+          state.intMode = 'off';
+        }
+        seqElapsed = 0; seqActiveIdx = -1; intDepth = 0; intMantraIdx = 0; intMantraCount = 0;
+        if (typeof syncPhaseBUI === 'function') syncPhaseBUI();
+        refreshInteractiveUI();
+                if (cfg.C && typeof cfg.C === 'object') {
+          const C = cfg.C;
+          state.whisperUrl = C.wu || '';
+          state.whisperVol = C.wv !== undefined ? C.wv : 45;
+          state.whisperLoop = C.wl !== 0;
+          state.audPan8d = !!C.p8;
+          state.audPanSpeed = C.ps || 0.25;
+          state.audEcho = C.ec || 0;
+          state.ttsEnabled = !!C.te;
+          state.ttsRate = C.tr || 0.85;
+          state.ttsPitch = C.tp || 0.92;
+          state.ttsVol = C.tv !== undefined ? C.tv : 80;
+          state.hapSource = C.hs || 'off';
+          state.hapMax = C.hm !== undefined ? C.hm : 70;
+          if (liveWhisperEl) {
+            liveWhisperEl.loop = state.whisperLoop;
+            liveWhisperEl.volume = state.whisperVol / 100;
+            if (state.whisperUrl) {
+              liveWhisperEl.src = state.whisperUrl;
+              attachMediaToFx(liveWhisperEl, true);
+              liveWhisperEl.play().catch(() => {});
+            }
+          }
+        } else {
+          state.audPan8d = false; state.audEcho = 0; state.ttsEnabled = false; state.hapSource = 'off';
+        }
+        lastTtsCueIdx = -1;
+        if (typeof syncPhaseCUI === 'function') syncPhaseCUI();
+        const vHapBtn = document.getElementById('btn-viewer-haptics');
+        if (vHapBtn) vHapBtn.style.display = (state.hapSource && state.hapSource !== 'off') ? 'inline-flex' : 'none';
+                if (cfg.D && Array.isArray(cfg.D.it)) {
+          state.imgDeckEnabled = true;
+          state.imgDeckRandom = !!cfg.D.rn;
+          state.imgDeckRandPos = !!cfg.D.rp;
+          state.imgDeckJitter = typeof cfg.D.jt === 'number' ? cfg.D.jt : 25;
+          state.imgDeck = cfg.D.it.map((row) => ({
+            url: row[0], dur: row[1] || 0.35, gap: row[2] !== undefined ? row[2] : 1.0,
+            alpha: row[3] !== undefined ? row[3] : 85, scale: row[4] !== undefined ? row[4] : 45,
+            x: row[5] !== undefined ? row[5] : 50, y: row[6] !== undefined ? row[6] : 50,
+            blend: row[7] || 'source-over'
+          }));
+        } else {
+          state.imgDeckEnabled = false;
+        }
+        deckElapsed = 0; vidFlashElapsed = 0;
         scriptElapsed = 0; subScriptElapsed = 0; pacerElapsed = 0; sessionElapsed = 0;
         hypnoAudio.elapsed = 0; hypnoAudio.currentBeatHz = state.binF1;
         cueCacheKey = '';
@@ -2897,7 +4592,12 @@
         state.pointerX += (state.targetX - state.pointerX) * Math.min(1, dt * 6.5);
         state.pointerY += (state.targetY - state.pointerY) * Math.min(1, dt * 6.5);
 
-        const effPeriod = updateSessionAndAudio(dt);
+        let effPeriod = updateSessionAndAudio(dt);
+        const fracSpeed = stepPhaseA(dt);
+        effPeriod = effPeriod / Math.max(0.05, fracSpeed);
+        const pb = stepPhaseB(dt, effPeriod);
+        effPeriod = pb.period;
+        stepPhaseC(dt);
         if (!state.paused) {
           const dir = state.reverse ? -1 : 1;
           state.tau = (state.tau + dir * (dt / Math.max(0.5, effPeriod))) % 1;
@@ -2906,10 +4606,37 @@
             scriptElapsed += dt;
             subScriptElapsed += dt;
             pacerElapsed += dt;
+            deckElapsed += dt;
+            vidFlashElapsed += dt;
           }
         }
 
-        if (isParticleMode()) {
+        if (state.vrSbs) {
+          const ipdPx = Math.round(((state.vrIpd || 0) / 100) * (isParticleMode() ? canvas2D.width : canvasGL.width) * 0.25);
+          if (isParticleMode()) {
+            const hw = Math.floor(canvas2D.width / 2), hh = canvas2D.height;
+            ctx2DStage.save(); ctx2DStage.beginPath(); ctx2DStage.rect(0, 0, hw, hh); ctx2DStage.clip();
+            ctx2DStage.translate(ipdPx, 0);
+            renderParticleFrame(ctx2DStage, hw, hh, state.tau, false);
+            ctx2DStage.restore();
+            ctx2DStage.save(); ctx2DStage.beginPath(); ctx2DStage.rect(hw, 0, canvas2D.width - hw, hh); ctx2DStage.clip();
+            ctx2DStage.translate(hw - ipdPx, 0);
+            renderParticleFrame(ctx2DStage, canvas2D.width - hw, hh, state.tau, false);
+            ctx2DStage.restore();
+          } else if (useWebGL && gl) {
+            const hw = Math.floor(canvasGL.width / 2), hh = canvasGL.height;
+            gl.enable(gl.SCISSOR_TEST);
+            gl.viewport(ipdPx, 0, hw, hh); gl.scissor(0, 0, hw, hh);
+            bindUniforms(hw, hh, state.tau); gl.drawArrays(gl.TRIANGLES, 0, 6);
+            gl.viewport(hw - ipdPx, 0, canvasGL.width - hw, hh); gl.scissor(hw, 0, canvasGL.width - hw, hh);
+            bindUniforms(canvasGL.width - hw, hh, state.tau); gl.drawArrays(gl.TRIANGLES, 0, 6);
+            gl.disable(gl.SCISSOR_TEST);
+            gl.viewport(0, 0, canvasGL.width, canvasGL.height);
+          } else {
+            canvasGL.style.display = 'none'; canvas2D.style.display = 'block';
+            render2DFallback(ctx2DStage, canvas2D.width, canvas2D.height, state.tau);
+          }
+        } else if (isParticleMode()) {
           renderParticleFrame(ctx2DStage, canvas2D.width, canvas2D.height, state.tau, false);
         } else if (useWebGL && gl) {
           bindUniforms(canvasGL.width, canvasGL.height, state.tau);
@@ -2921,7 +4648,24 @@
         }
 
         ctxOverlay.clearRect(0, 0, canvasOverlay.width, canvasOverlay.height);
-        drawTextOverlay(ctxOverlay, canvasOverlay.width, canvasOverlay.height, Math.floor(state.tau * 100));
+        const phaseAActive = state.fracEnabled || (state.cdMode && state.cdMode !== 'off') || state.bpmEnabled || trigFlashT > 0.01 || state.seqEnabled || (state.intMode && state.intMode !== 'off') || liveCueState.rem > 0;
+        if (state.vrSbs) {
+          const hw = Math.floor(canvasOverlay.width / 2), hh = canvasOverlay.height;
+          ctxOverlay.save(); ctxOverlay.beginPath(); ctxOverlay.rect(0, 0, hw, hh); ctxOverlay.clip();
+          drawTextOverlay(ctxOverlay, hw, hh, Math.floor(state.tau * 100));
+          if (phaseAActive) { drawPhaseAOverlays(ctxOverlay, hw, hh); drawPhaseBOverlays(ctxOverlay, hw, hh); }
+          ctxOverlay.restore();
+          ctxOverlay.save(); ctxOverlay.beginPath(); ctxOverlay.rect(hw, 0, canvasOverlay.width - hw, hh); ctxOverlay.clip();
+          ctxOverlay.translate(hw, 0);
+          drawTextOverlay(ctxOverlay, canvasOverlay.width - hw, hh, Math.floor(state.tau * 100));
+          if (phaseAActive) { drawPhaseAOverlays(ctxOverlay, canvasOverlay.width - hw, hh); drawPhaseBOverlays(ctxOverlay, canvasOverlay.width - hw, hh); }
+          ctxOverlay.restore();
+        } else {
+          drawTextOverlay(ctxOverlay, canvasOverlay.width, canvasOverlay.height, Math.floor(state.tau * 100));
+          if (phaseAActive) { drawPhaseAOverlays(ctxOverlay, canvasOverlay.width, canvasOverlay.height); drawPhaseBOverlays(ctxOverlay, canvasOverlay.width, canvasOverlay.height); }
+          stepAndDrawLiveCue(ctxOverlay, canvasOverlay.width, canvasOverlay.height, dt);
+        }
+        if (state.vidEnabled && state.vidFlashEnabled) syncLiveMediaElements();
 
         rafId = requestAnimationFrame(frame);
       }
@@ -3020,6 +4764,22 @@
       async function autoLoadFromUrl() {
         try {
           const hash = window.location.hash || '';
+          const liveMatch = hash.match(/live=([a-zA-Z0-9_-]+)/);
+          if (liveMatch && liveMatch[1]) {
+            const roomId = liveMatch[1];
+            loaderBackdrop.classList.add('hidden');
+            waitingForGate = true;
+            const gTitle = document.getElementById('gate-title-el');
+            const gNote = document.getElementById('gate-note-el');
+            if (gTitle) gTitle.textContent = 'Live Guided Hypnosis Session';
+            if (gNote) gNote.textContent = 'Put on headphones, get comfortable, and tap Begin Session to connect live with your hypnotist.';
+            gateBackdrop.classList.remove('hidden');
+            const gBtn = document.getElementById('gate-begin-btn');
+            if (gBtn) {
+              gBtn.addEventListener('click', () => { connectToLiveRoom(roomId); }, { once: true });
+            }
+            return true;
+          }
           if (hash.includes('z=') || hash.includes('c=') || hash.includes('cfg=')) {
             const parsed = await parseConfigInput(hash);
             if (parsed && applyConfig(parsed)) return true;

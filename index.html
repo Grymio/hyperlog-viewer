@@ -308,6 +308,64 @@
     .int-mantra-bar {
       transition: opacity 0.35s ease, transform 0.35s ease;
     }
+    .live-checkin-bar {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 44;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 14px;
+      background: rgba(9, 12, 20, 0.84);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(167, 139, 250, 0.45);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.48);
+      max-width: 92vw;
+    }
+    .live-checkin-bar.open { display: flex; }
+    .live-checkin-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+    .live-checkin-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(167, 139, 250, 0.45);
+      background: rgba(30, 27, 75, 0.72);
+      color: #ede9fe;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .live-checkin-btn:active { transform: scale(0.96); }
+    .live-traffic-bar {
+      position: fixed;
+      bottom: 16px;
+      left: 14px;
+      z-index: 43;
+      display: none;
+      gap: 7px;
+      padding: 6px 9px;
+      border-radius: 999px;
+      background: rgba(9, 12, 20, 0.68);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .live-traffic-bar.open { display: flex; }
+    .traffic-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      opacity: 0.65;
+      transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+    }
+    .traffic-dot.active { opacity: 1; transform: scale(1.14); border-color: #ffffff; }
+    .traffic-dot.g { background: #10b981; }
+    .traffic-dot.y { background: #f59e0b; }
+    .traffic-dot.r { background: #ef4444; }
     .int-mantra-bar.open {
       display: flex;
     }
@@ -495,6 +553,15 @@
     <div class="wake-title" id="wake-title-txt">RISING… 1… 2… 3…</div>
     <div class="wake-sub" id="wake-sub-txt">Take a deep, refreshing breath. Feel your fingers and toes, returning calm, clear, and fully grounded.</div>
     <button id="btn-wake-dismiss" class="chip-btn active" style="padding:8px 18px;font-size:13px">I'm Awake &amp; Grounded</button>
+  </div>
+  <div id="live-checkin-bar" class="live-checkin-bar">
+    <div style="font-size:11px;font-weight:600;color:#c4b5fd;letter-spacing:0.04em">How are you feeling right now?</div>
+    <div id="live-checkin-row" class="live-checkin-row"></div>
+  </div>
+  <div id="live-traffic-bar" class="live-traffic-bar" aria-label="Session signal">
+    <button type="button" class="traffic-dot g" data-traffic="green" title="Green — Feeling good"></button>
+    <button type="button" class="traffic-dot y" data-traffic="yellow" title="Yellow — Slow down"></button>
+    <button type="button" class="traffic-dot r" data-traffic="red" title="Red — Pause and ground"></button>
   </div>
   <div id="int-mantra-bar" class="int-mantra-bar">
     <div id="int-mantra-prompt" class="int-mantra-prompt">I DROP DEEPER</div>
@@ -791,6 +858,7 @@
         txtGap: 0.35,
         txtRandom: false,
         txtAutoSplit: true,
+        txtAutoFit: false,
         txtGoogleFont: '',
         txtText: '',
         txtColor: '#ffffff',
@@ -2129,7 +2197,7 @@
         void main() {
           vec2 uv = (gl_FragCoord.xy - 0.5 * u_res.xy) / min(u_res.x, u_res.y);
           uv *= (2.05 / max(u_zoom, 0.1));
-          float rotA = TAU * u_tau * floor(u_rotation + 0.5);
+          float rotA = TAU * u_tau * u_rotation;
           float cRot = cos(rotA), sRot = sin(rotA);
           uv = mat2(cRot, -sRot, sRot, cRot) * uv;
 
@@ -2378,7 +2446,7 @@
         void main() {
           vec2 uv = (gl_FragCoord.xy - 0.5 * u_res.xy) / min(u_res.x, u_res.y);
           uv *= (2.05 / max(u_zoom, 0.1));
-          float rotA = TAU * u_tau * floor(u_rotation + 0.5);
+          float rotA = TAU * u_tau * u_rotation;
           float cRot = cos(rotA), sRot = sin(rotA);
           uv = mat2(cRot, -sRot, sRot, cRot) * uv;
           vec3 col = evalCustom(uv) * u_exposure;
@@ -3114,9 +3182,198 @@
         return base;
       }
 
+      const liveFx = {
+        overloadOn: false,
+        overloadRem: 0,
+        overloadWordTimer: 0,
+        overloadWord: '',
+        overloadX: 0.5,
+        overloadY: 0.5,
+        stormWords: [],
+        stormTimer: 0,
+        imgFlashRem: 0,
+        imgFlashDur: 0.5,
+        imgFlashEl: null,
+        imgStormRem: 0,
+        imgStormTimer: 0,
+        imgStormIdx: 0,
+        vortexRem: 0,
+        blinkRem: 0,
+        edgeRem: 0,
+        gentleActive: false,
+        gentleElapsed: 0,
+        gentleDur: 18,
+        gentleMsg: 'Drifting softly back… take your time…',
+        praiseRem: 0,
+        praiseWord: '',
+        lockActive: false,
+        lockRem: 0,
+        lockDur: 30,
+        lockLabel: 'Hold still — no touching',
+        lockReleaseRem: 0,
+        breathHold: false
+      };
+
+      function getLiveWordPool() {
+        const pool = [];
+        if (state.subTxtText && state.subTxtText.trim()) pool.push(...state.subTxtText.split('\n').map((x) => x.trim()).filter(Boolean));
+        if (state.intMantras && state.intMantras.trim()) pool.push(...state.intMantras.split('\n').map((x) => x.trim()).filter(Boolean));
+        if (state.txtText && state.txtText.trim()) pool.push(...state.txtText.split('\n').map((x) => parseCueMarkup(x.trim()).text).filter(Boolean));
+        return pool.length ? pool : ['DROP', 'DEEPER', 'OBEY', 'LET GO', 'SINK', 'EMPTY', 'FOCUS'];
+      }
+
+      function pickFlashImageEl() {
+        if (state.imgDeck && state.imgDeck.length > 0) {
+          const loaded = state.imgDeck.filter((d) => d && d.img && d.img.complete && d.img.naturalWidth > 0);
+          if (loaded.length > 0) {
+            const pick = loaded[liveFx.imgStormIdx % loaded.length];
+            liveFx.imgStormIdx++;
+            return pick.img;
+          }
+        }
+        if (state.imgEl && state.imgEl.complete && state.imgEl.naturalWidth > 0) return state.imgEl;
+        if (state.imgFrames && state.imgFrames.length > 0) return state.imgFrames[0].img || state.imgFrames[0];
+        return null;
+      }
+
+      function triggerLocalLiveFx(kind, opts) {
+        opts = opts || {};
+        if (kind === 'gentle_close') {
+          liveFx.overloadOn = false; liveFx.overloadRem = 0; liveFx.stormWords = []; liveFx.imgStormRem = 0; liveFx.edgeRem = 0;
+          state.fracEnabled = false; state.bpmEnabled = false; state.cdMode = 'off';
+          liveFx.gentleActive = true;
+          liveFx.gentleElapsed = 0;
+          liveFx.gentleDur = Math.max(6, Number(opts.dur) || 18);
+          liveFx.gentleMsg = opts.msg || 'Drifting softly back… take your time…';
+          if (typeof stopAllHaptics === 'function') stopAllHaptics();
+          return;
+        }
+        if (kind === 'cancel_gentle') { liveFx.gentleActive = false; return; }
+        liveFx.gentleActive = false;
+        if (kind === 'ov_burst') {
+          liveFx.overloadRem = Math.max(liveFx.overloadRem, Number(opts.dur) || 5.0);
+          liveFx.overloadWordTimer = 0;
+          if (typeof sendHapticPulse === 'function') sendHapticPulse(0.85, 600);
+        } else if (kind === 'ov_toggle') {
+          liveFx.overloadOn = opts.on !== undefined ? !!opts.on : !liveFx.overloadOn;
+          liveFx.overloadWordTimer = 0;
+        } else if (kind === 'word_storm') {
+          const pool = (Array.isArray(opts.words) && opts.words.length) ? opts.words : getLiveWordPool();
+          const picked = [];
+          for (let i = 0; i < 7; i++) picked.push(pool[Math.floor(Math.random() * pool.length)]);
+          liveFx.stormWords = picked;
+          liveFx.stormTimer = 0;
+          playTriggerSound(state.trigSound || 'snap');
+        } else if (kind === 'img_flash') {
+          liveFx.imgFlashEl = pickFlashImageEl();
+          liveFx.imgFlashDur = Number(opts.dur) || 0.5;
+          liveFx.imgFlashRem = liveFx.imgFlashDur;
+          playTriggerSound('clicker');
+        } else if (kind === 'img_storm') {
+          liveFx.imgStormRem = Number(opts.dur) || 2.6;
+          liveFx.imgStormTimer = 0;
+        } else if (kind === 'vortex_surge') {
+          liveFx.vortexRem = Number(opts.dur) || 2.6;
+          playTriggerSound('drop');
+        } else if (kind === 'blink_drop') {
+          liveFx.blinkRem = Number(opts.dur) || 0.75;
+          fireTriggerCue(opts.word || state.trigWord || 'DROP', 'drop', state.trigColor);
+        } else if (kind === 'edge_drop') {
+          liveFx.edgeRem = 3.2;
+          if (typeof sendHapticPulse === 'function') sendHapticPulse(0.95, 2200);
+        } else if (kind === 'praise') {
+          liveFx.praiseWord = opts.word || 'GOOD…';
+          liveFx.praiseRem = 2.6;
+          playTriggerSound('chime');
+          if (typeof sendHapticPulse === 'function') sendHapticPulse(0.45, 900);
+        } else if (kind === 'lock_start') {
+          liveFx.lockActive = true;
+          liveFx.lockDur = Math.max(3, Number(opts.dur) || 30);
+          liveFx.lockRem = liveFx.lockDur;
+          liveFx.lockLabel = opts.label || 'Hold still — no touching';
+          liveFx.lockReleaseRem = 0;
+          playTriggerSound('clicker');
+        } else if (kind === 'lock_release') {
+          liveFx.lockActive = false;
+          liveFx.lockRem = 0;
+          liveFx.lockReleaseRem = 2.2;
+          playTriggerSound('chime');
+          if (typeof sendHapticPulse === 'function') sendHapticPulse(0.55, 650);
+        }
+      }
+
       function stepPhaseA(dt) {
         if (trigFlashT > 0) trigFlashT = Math.max(0, trigFlashT - dt * 1.65);
         if (fracDropSurgeT > 0) fracDropSurgeT = Math.max(0, fracDropSurgeT - dt * 0.45);
+        if (liveFx.overloadRem > 0) liveFx.overloadRem = Math.max(0, liveFx.overloadRem - dt);
+        if (liveFx.imgFlashRem > 0) liveFx.imgFlashRem = Math.max(0, liveFx.imgFlashRem - dt);
+        if (liveFx.vortexRem > 0) liveFx.vortexRem = Math.max(0, liveFx.vortexRem - dt);
+        if (liveFx.blinkRem > 0) liveFx.blinkRem = Math.max(0, liveFx.blinkRem - dt);
+        if (liveFx.praiseRem > 0) liveFx.praiseRem = Math.max(0, liveFx.praiseRem - dt);
+        if (liveFx.lockReleaseRem > 0) liveFx.lockReleaseRem = Math.max(0, liveFx.lockReleaseRem - dt);
+        if (liveFx.lockActive) {
+          liveFx.lockRem = Math.max(0, liveFx.lockRem - dt);
+          if (liveFx.lockRem <= 0) {
+            liveFx.lockActive = false;
+            liveFx.lockReleaseRem = 2.2;
+            playTriggerSound('chime');
+            if (typeof sendHapticPulse === 'function') sendHapticPulse(0.55, 650);
+          }
+        }
+        if (liveFx.edgeRem > 0) {
+          const prevEdge = liveFx.edgeRem;
+          liveFx.edgeRem = Math.max(0, liveFx.edgeRem - dt);
+          if (prevEdge > 0.8 && liveFx.edgeRem <= 0.8) {
+            if (typeof stopAllHaptics === 'function') stopAllHaptics();
+            liveFx.blinkRem = 0.7;
+            fireTriggerCue(state.trigWord || 'DROP', 'drop', state.trigColor);
+          }
+        }
+        const ovActive = liveFx.overloadOn || liveFx.overloadRem > 0;
+        if (ovActive) {
+          liveFx.overloadWordTimer -= dt;
+          if (liveFx.overloadWordTimer <= 0) {
+            const pool = getLiveWordPool();
+            liveFx.overloadWord = pool[Math.floor(Math.random() * pool.length)];
+            liveFx.overloadX = 0.18 + Math.random() * 0.64;
+            liveFx.overloadY = 0.2 + Math.random() * 0.6;
+            liveFx.overloadWordTimer = 0.16 + Math.random() * 0.12;
+          }
+        }
+        if (liveFx.stormWords.length > 0) {
+          liveFx.stormTimer -= dt;
+          if (liveFx.stormTimer <= 0) {
+            const wNext = liveFx.stormWords.shift();
+            fireTriggerCue(wNext, 'clicker', state.trigColor);
+            liveFx.stormTimer = 0.24;
+          }
+        }
+        if (liveFx.imgStormRem > 0) {
+          liveFx.imgStormRem = Math.max(0, liveFx.imgStormRem - dt);
+          liveFx.imgStormTimer -= dt;
+          if (liveFx.imgStormTimer <= 0) {
+            liveFx.imgFlashEl = pickFlashImageEl();
+            liveFx.imgFlashDur = 0.26;
+            liveFx.imgFlashRem = 0.26;
+            liveFx.imgStormTimer = 0.34;
+          }
+        }
+        let gentleSpeedMult = 1, gentleDimMult = 1;
+        if (liveFx.gentleActive) {
+          liveFx.gentleElapsed += dt;
+          const p = Math.min(1, liveFx.gentleElapsed / Math.max(1, liveFx.gentleDur));
+          const ease = 1 - Math.pow(1 - p, 2);
+          gentleSpeedMult = Math.max(0.03, 1 - ease * 0.97);
+          gentleDimMult = Math.max(0.14, 1 - ease * 0.86);
+          if (hypnoAudio && hypnoAudio.masterGain && hypnoAudio.ctx) {
+            try { hypnoAudio.masterGain.gain.setTargetAtTime(Math.max(0, (1 - ease) * 0.28), hypnoAudio.ctx.currentTime, 0.25); } catch (_) {}
+          }
+          if (p >= 1) {
+            state.binEnabled = false;
+            if (typeof stopBinauralNodes === 'function') stopBinauralNodes();
+            if (typeof stopDroneNodes === 'function') stopDroneNodes();
+          }
+        }
         if (!state.paused) {
           if (state.fracEnabled) {
             fracElapsed += dt;
@@ -3149,19 +3406,134 @@
         const sat = Math.max(0, Math.min(200, state.satPct !== undefined ? state.satPct : 100));
         const baseDim = Math.max(10, Math.min(120, state.dimPct !== undefined ? state.dimPct : 100)) / 100;
         const pulseBoost = state.bpmEnabled ? (1 + bpmPulseVal * (state.bpmVis / 100) * 0.28) : 1;
-        const effBright = Math.max(0.03, baseDim * fs.dimMult * pulseBoost);
-        const flt = (sat !== 100 || Math.abs(effBright - 1) > 0.005)
-          ? `saturate(${sat}%) brightness(${(effBright * 100).toFixed(1)}%)`
+        const ovPulse = ovActive ? (0.85 + 0.35 * Math.abs(Math.sin(performance.now() * 0.018))) : 1;
+        const vortexBright = liveFx.vortexRem > 0 ? (1 + 0.22 * Math.sin(liveFx.vortexRem * 5)) : 1;
+        const edgeBright = liveFx.edgeRem > 0.8 ? 1.18 : 1;
+        const effBright = Math.max(0.03, baseDim * fs.dimMult * pulseBoost * ovPulse * vortexBright * edgeBright * gentleDimMult);
+        const effSat = ovActive ? Math.min(200, sat + 35) : sat;
+        const flt = (effSat !== 100 || Math.abs(effBright - 1) > 0.005)
+          ? `saturate(${effSat}%) brightness(${(effBright * 100).toFixed(1)}%)`
           : '';
         if (canvasGL.style.filter !== flt) canvasGL.style.filter = flt;
         if (canvas2D.style.filter !== flt) canvas2D.style.filter = flt;
         const mLayer = document.getElementById('stage-media-layer');
         if (mLayer && mLayer.style.filter !== flt) mLayer.style.filter = flt;
-        return fs.speedMult;
+        let fxSpeed = fs.speedMult * gentleSpeedMult;
+        if (ovActive) fxSpeed *= 2.15;
+        if (liveFx.vortexRem > 0) fxSpeed *= (liveFx.vortexRem > 0.7 ? 2.4 : 0.45);
+        if (liveFx.edgeRem > 0.8) fxSpeed *= 1.85;
+        return fxSpeed;
       }
 
       function drawPhaseAOverlays(ctx, w, h) {
         const minDim = Math.min(w, h);
+        // 0. Live FX: Image Flash, Sensory Overload Words, Blackout Blink, Gentle Close
+        if (liveFx.imgFlashRem > 0 && liveFx.imgFlashEl) {
+          const a = Math.min(1, liveFx.imgFlashRem / Math.max(0.05, liveFx.imgFlashDur)) * 0.88;
+          const img = liveFx.imgFlashEl;
+          const iw = img.naturalWidth || img.width || 1, ih = img.naturalHeight || img.height || 1;
+          const sc = Math.min((w * 0.82) / iw, (h * 0.82) / ih);
+          const dw = iw * sc, dh = ih * sc;
+          ctx.save();
+          ctx.globalAlpha = a;
+          ctx.drawImage(img, (w - dw) * 0.5, (h - dh) * 0.5, dw, dh);
+          ctx.restore();
+        }
+        if ((liveFx.overloadOn || liveFx.overloadRem > 0) && liveFx.overloadWord) {
+          ctx.save();
+          ctx.globalAlpha = 0.72;
+          ctx.font = `900 ${Math.round(minDim * 0.085)}px system-ui, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.shadowColor = state.trigColor || '#f472b6';
+          ctx.shadowBlur = 22;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(liveFx.overloadWord, liveFx.overloadX * w, liveFx.overloadY * h);
+          ctx.restore();
+        }
+        if (liveFx.blinkRem > 0) {
+          ctx.save();
+          ctx.fillStyle = `rgba(0,0,0,${Math.min(0.96, (liveFx.blinkRem / 0.35) * 0.96).toFixed(3)})`;
+          ctx.fillRect(0, 0, w, h);
+          ctx.restore();
+        }
+        if (liveFx.gentleActive) {
+          const p = Math.min(1, liveFx.gentleElapsed / Math.max(1, liveFx.gentleDur));
+          const txtAlpha = Math.max(0, Math.min(0.92, (p - 0.15) / 0.45));
+          ctx.save();
+          ctx.fillStyle = `rgba(6, 8, 18, ${(p * 0.72).toFixed(3)})`;
+          ctx.fillRect(0, 0, w, h);
+          if (txtAlpha > 0.02) {
+            ctx.globalAlpha = txtAlpha;
+            ctx.font = `600 ${Math.round(minDim * 0.045)}px system-ui, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#e2e8f0';
+            ctx.shadowColor = 'rgba(167,139,250,0.55)';
+            ctx.shadowBlur = 18;
+            ctx.fillText(liveFx.gentleMsg || 'Drifting softly back… take your time…', w * 0.5, h * 0.5);
+          }
+          ctx.restore();
+        }
+        // 0b. Live FX: Praise & Reward Warm Glow, Permission/Denial Timer, Breath Hold Cue
+        if (liveFx.praiseRem > 0) {
+          const pAlpha = Math.sin(Math.min(1, liveFx.praiseRem / 2.6) * Math.PI);
+          ctx.save();
+          const rg = ctx.createRadialGradient(w * 0.5, h * 0.5, minDim * 0.05, w * 0.5, h * 0.5, minDim * 0.65);
+          rg.addColorStop(0, `rgba(251, 191, 36, ${(pAlpha * 0.28).toFixed(3)})`);
+          rg.addColorStop(1, 'rgba(251, 191, 36, 0)');
+          ctx.fillStyle = rg;
+          ctx.fillRect(0, 0, w, h);
+          ctx.globalAlpha = Math.min(0.95, pAlpha * 1.15);
+          ctx.font = `800 ${Math.round(minDim * 0.095)}px system-ui, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.shadowColor = 'rgba(251, 191, 36, 0.9)';
+          ctx.shadowBlur = 28;
+          ctx.fillStyle = '#fef3c7';
+          ctx.fillText(liveFx.praiseWord || 'GOOD…', w * 0.5, h * 0.46);
+          ctx.restore();
+        }
+        if (liveFx.lockActive || liveFx.lockReleaseRem > 0) {
+          ctx.save();
+          const isRel = !liveFx.lockActive && liveFx.lockReleaseRem > 0;
+          const remSec = Math.ceil(liveFx.lockRem);
+          const mm = Math.floor(remSec / 60);
+          const ss = String(remSec % 60).padStart(2, '0');
+          const txt = isRel ? '🔓 RELEASED' : `🔒 ${liveFx.lockLabel} · ${mm}:${ss}`;
+          const fPx = Math.max(13, Math.round(minDim * 0.032));
+          ctx.font = `700 ${fPx}px system-ui, sans-serif`;
+          const tw = ctx.measureText(txt).width;
+          const bw = Math.min(w * 0.9, tw + 34);
+          const bh = fPx + 20;
+          const bx = (w - bw) * 0.5;
+          const by = Math.max(54, h * 0.12);
+          ctx.globalAlpha = isRel ? Math.min(1, liveFx.lockReleaseRem / 0.8) : 0.92;
+          ctx.fillStyle = isRel ? 'rgba(16, 185, 129, 0.24)' : 'rgba(15, 23, 42, 0.78)';
+          ctx.strokeStyle = isRel ? 'rgba(52, 211, 153, 0.75)' : 'rgba(244, 114, 182, 0.65)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          if (typeof ctx.roundRect === 'function') ctx.roundRect(bx, by, bw, bh, 999);
+          else ctx.rect(bx, by, bw, bh);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = isRel ? '#a7f3d0' : '#fce7f3';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(txt, w * 0.5, by + bh * 0.5);
+          ctx.restore();
+        }
+        if (liveFx.breathHold && state.pacerEnabled) {
+          ctx.save();
+          ctx.globalAlpha = 0.85;
+          ctx.font = `700 ${Math.round(minDim * 0.04)}px system-ui, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#bae6fd';
+          ctx.shadowColor = 'rgba(125, 211, 252, 0.8)';
+          ctx.shadowBlur = 16;
+          ctx.fillText('HOLD…', w * 0.5, h * 0.5);
+          ctx.restore();
+        }
         // 1. BPM Visual Pulse Ring
         if (state.bpmEnabled && bpmPulseVal > 0.02 && state.bpmVis > 0) {
           ctx.save();
@@ -3857,7 +4229,9 @@
           lastMantra: liveClient.lastMantra || '',
           hapticsCount: haptics.devices ? haptics.devices.length : 0,
           paused: !!state.paused,
-          woken: !!wakeActive
+          woken: !!wakeActive,
+          traffic: liveClient.traffic || '',
+          checkin: liveClient.checkin || ''
         }, extra || {});
         try {
           if (liveClient.conn && liveClient.conn.open) liveClient.conn.send(pkt);
@@ -3952,10 +4326,64 @@
           if (typeof msg.bpm === 'number') state.bpm = msg.bpm;
           if (typeof msg.reverse === 'boolean') state.reverse = msg.reverse;
           if (typeof msg.paused === 'boolean') state.paused = msg.paused;
+        } else if (msg.t === 'checkin') {
+          const bar = document.getElementById('live-checkin-bar');
+          const row = document.getElementById('live-checkin-row');
+          if (bar && row) {
+            row.innerHTML = '';
+            const opts = Array.isArray(msg.opts) && msg.opts.length ? msg.opts : ['Floaty', 'Deep', 'On the Edge', 'Too Intense'];
+            opts.forEach((opt) => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'live-checkin-btn';
+              btn.textContent = String(opt);
+              btn.addEventListener('click', () => {
+                liveClient.checkin = String(opt);
+                bar.classList.remove('open');
+                sendSubjectTelemetry({ checkin: liveClient.checkin });
+              });
+              row.appendChild(btn);
+            });
+            bar.classList.add('open');
+          }
+        } else if (msg.t === 'traffic') {
+          const tbar = document.getElementById('live-traffic-bar');
+          if (tbar) tbar.classList.toggle('open', !!msg.on);
+        } else if (msg.t === 'breath') {
+          state.pacerEnabled = !!msg.enabled;
+          if (msg.enabled) {
+            if (typeof msg.in === 'number') state.paceIn = msg.in;
+            if (typeof msg.h1 === 'number') state.paceH1 = msg.h1;
+            if (typeof msg.ex === 'number') state.paceEx = msg.ex;
+            if (typeof msg.h2 === 'number') state.paceH2 = msg.h2;
+          }
+          liveFx.breathHold = !!msg.hold;
+          pacerElapsed = 0;
+        } else if (msg.t === 'sub') {
+          state.subTxtEnabled = !!msg.enabled;
+          if (typeof msg.text === 'string') state.subTxtText = msg.text;
+        } else if (msg.t === 'gentle_close') {
+          triggerLocalLiveFx('gentle_close', { dur: msg.dur || 18, msg: msg.msg });
+        } else if (msg.t === 'fx') {
+          triggerLocalLiveFx(msg.kind, msg);
         } else if (msg.t === 'wake') {
+          liveFx.gentleActive = false;
           triggerSafeWake();
         }
       }
+
+      document.querySelectorAll('[data-traffic]').forEach((dot) => {
+        dot.addEventListener('click', () => {
+          const sig = dot.dataset.traffic || 'green';
+          liveClient.traffic = sig;
+          document.querySelectorAll('[data-traffic]').forEach((d) => d.classList.toggle('active', d === dot));
+          if (sig === 'red') {
+            state.paused = true;
+            if (typeof stopAllHaptics === 'function') stopAllHaptics();
+          }
+          sendSubjectTelemetry({ traffic: sig });
+        });
+      });
 
       async function connectToLiveRoom(roomId) {
         liveClient.roomId = roomId;
@@ -4052,8 +4480,34 @@
         return { text, meta };
       }
 
+      let autoFitCacheKey = '';
+      let autoFitCachedPx = 0;
+      function computeAutoFitFontPx(ctx, w, maxFontPx) {
+        const key = `af|${state.txtText}|${state.txtUnit}|${maxFontPx}|${state.txtFont}|${state.txtGoogleFont}|${Math.round(w)}`;
+        if (key === autoFitCacheKey && autoFitCachedPx > 0) return autoFitCachedPx;
+        autoFitCacheKey = key;
+        const maxW = Math.max(80, w * 0.88);
+        const rawLines = state.txtText.split('\n').map((s) => parseCueMarkup(s.trim()).text).filter(Boolean);
+        const items = state.txtUnit === 'word'
+          ? rawLines.flatMap((l) => l.split(/\s+/).filter(Boolean))
+          : rawLines;
+        if (!items.length) { autoFitCachedPx = maxFontPx; return maxFontPx; }
+        ctx.font = getTxtFontStack(maxFontPx);
+        let widest = 0;
+        for (let i = 0; i < items.length; i++) {
+          const mw = ctx.measureText(items[i]).width;
+          if (mw > widest) widest = mw;
+        }
+        let fitPx = maxFontPx;
+        if (widest > maxW && widest > 0) {
+          fitPx = Math.max(12, Math.floor(maxFontPx * (maxW / widest)));
+        }
+        autoFitCachedPx = fitPx;
+        return fitPx;
+      }
+
       function buildRichTimelineCues(ctx, w, fontPx) {
-        const key = `rich|${state.txtText}|${state.txtUnit}|${state.txtAutoSplit}|${fontPx}|${state.txtFont}|${state.txtGoogleFont}|${Math.round(w)}`;
+        const key = `rich|${state.txtText}|${state.txtUnit}|${state.txtAutoSplit}|${state.txtAutoFit}|${fontPx}|${state.txtFont}|${state.txtGoogleFont}|${Math.round(w)}`;
         if (key === cueCacheKey) return cachedCues;
         cueCacheKey = key;
         const maxW = Math.max(80, w * 0.86);
@@ -4065,7 +4519,7 @@
           if (!text) continue;
           if (state.txtUnit === 'word') {
             text.split(/\s+/).filter(Boolean).forEach((wd) => cues.push({ text: wd, meta }));
-          } else if (state.txtAutoSplit) {
+          } else if (state.txtAutoSplit && !state.txtAutoFit) {
             splitLineInHalf(ctx, text, maxW, 0).forEach((pt) => cues.push({ text: pt, meta }));
           } else {
             cues.push({ text, meta });
@@ -4134,7 +4588,8 @@
           const cyc = tIn + tH1 + tEx + tH2;
           const t = pacerElapsed % cyc;
           let rNorm = 0;
-          if (t < tIn) rNorm = 0.5 - 0.5 * Math.cos((t / tIn) * Math.PI);
+          if (typeof liveFx !== 'undefined' && liveFx.breathHold) rNorm = 1;
+          else if (t < tIn) rNorm = 0.5 - 0.5 * Math.cos((t / tIn) * Math.PI);
           else if (t < tIn + tH1) rNorm = 1;
           else if (t < tIn + tH1 + tEx) rNorm = 0.5 + 0.5 * Math.cos(((t - tIn - tH1) / tEx) * Math.PI);
           ctx.save();
@@ -4192,7 +4647,8 @@
 
         // Main Text Script
         if (waitingForGate || !state.txtEnabled || !state.txtText.trim()) return;
-        const baseFontPx = Math.max(8, Math.round(state.txtSize * (minDim / 720)));
+        const rawBasePx = Math.max(8, Math.round(state.txtSize * (minDim / 720)));
+        const baseFontPx = state.txtAutoFit ? computeAutoFitFontPx(ctx, w, rawBasePx) : rawBasePx;
         const fontStack = getTxtFontStack(baseFontPx);
 
         if (state.txtMode === 'timeline') {
@@ -4349,6 +4805,7 @@
             gap: T.g !== undefined ? T.g : 0.35,
             random: !!T.rn,
             autoSplit: T.as !== 0,
+            autoFit: !!T.af,
             gfont: T.gf || '',
             color: T.cl || '#ffffff',
             font: T.fn || 'sans',
@@ -4490,6 +4947,7 @@
           state.txtGap = typeof t.gap === 'number' ? Math.max(0, t.gap) : 0.35;
           state.txtRandom = !!t.random;
           state.txtAutoSplit = t.autoSplit !== false;
+          state.txtAutoFit = !!t.autoFit;
           state.txtText = typeof t.text === 'string' ? t.text : '';
           state.txtColor = typeof t.color === 'string' ? t.color : '#ffffff';
           state.txtFont = typeof t.font === 'string' ? t.font : 'sans';
@@ -4794,7 +5252,7 @@
         }
 
         ctxOverlay.clearRect(0, 0, canvasOverlay.width, canvasOverlay.height);
-        const phaseAActive = state.fracEnabled || (state.cdMode && state.cdMode !== 'off') || state.bpmEnabled || trigFlashT > 0.01 || state.seqEnabled || (state.intMode && state.intMode !== 'off') || liveCueState.rem > 0;
+        const phaseAActive = state.fracEnabled || (state.cdMode && state.cdMode !== 'off') || state.bpmEnabled || trigFlashT > 0.01 || state.seqEnabled || (state.intMode && state.intMode !== 'off') || liveCueState.rem > 0 || liveFx.overloadOn || liveFx.overloadRem > 0 || liveFx.imgFlashRem > 0 || liveFx.blinkRem > 0 || liveFx.gentleActive || liveFx.praiseRem > 0 || liveFx.lockActive || liveFx.lockReleaseRem > 0 || liveFx.breathHold;
         if (state.vrSbs) {
           const hw = Math.floor(canvasOverlay.width / 2), hh = canvasOverlay.height;
           ctxOverlay.save(); ctxOverlay.beginPath(); ctxOverlay.rect(0, 0, hw, hh); ctxOverlay.clip();

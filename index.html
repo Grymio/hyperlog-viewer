@@ -280,6 +280,80 @@
       letter-spacing: 0.06em;
       color: #fde68a;
     }
+    .timeline-end-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 62;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: radial-gradient(circle at center, rgba(254, 243, 199, 0.20), rgba(9, 13, 24, 0.94));
+      backdrop-filter: blur(18px);
+      color: #f8fafc;
+      text-align: center;
+      padding: 28px;
+      animation: tlEndFadeIn 0.45s ease-out both;
+    }
+    .timeline-end-overlay.open {
+      display: flex;
+    }
+    @keyframes tlEndFadeIn {
+      from { opacity: 0; transform: scale(1.02); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .tl-end-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.38);
+      color: #fde68a;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .tl-end-title {
+      font-size: clamp(22px, 4.2vw, 34px);
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: #fef3c7;
+      margin: 2px 0 0;
+    }
+    .tl-end-sub {
+      font-size: 14px;
+      color: #cbd5e1;
+      max-width: 440px;
+      line-height: 1.55;
+    }
+    .tl-end-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 6px;
+    }
+    .tl-restart-btn {
+      padding: 10px 22px;
+      border-radius: 999px;
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.28), rgba(245, 158, 11, 0.18));
+      color: #fef3c7;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.02em;
+      transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .tl-restart-btn:hover {
+      transform: scale(1.03);
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.42), rgba(245, 158, 11, 0.28));
+      box-shadow: 0 0 24px rgba(251, 191, 36, 0.28);
+    }
     .wake-sub {
       font-size: 14px;
       color: #cbd5e1;
@@ -553,6 +627,14 @@
     <div class="wake-title" id="wake-title-txt">RISING… 1… 2… 3…</div>
     <div class="wake-sub" id="wake-sub-txt">Take a deep, refreshing breath. Feel your fingers and toes, returning calm, clear, and fully grounded.</div>
     <button id="btn-wake-dismiss" class="chip-btn active" style="padding:8px 18px;font-size:13px">I'm Awake &amp; Grounded</button>
+  </div>
+  <div id="timeline-end-overlay" class="timeline-end-overlay" role="dialog" aria-modal="true" aria-labelledby="tl-end-title-txt">
+    <div class="tl-end-badge">☀ Session Complete</div>
+    <div class="tl-end-title" id="tl-end-title-txt">WIDE AWAKE &amp; GROUNDED</div>
+    <div class="tl-end-sub" id="tl-end-sub-txt">The session timeline has finished. Take a deep, refreshing breath and stretch before continuing.</div>
+    <div class="tl-end-actions">
+      <button type="button" id="btn-timeline-restart" class="tl-restart-btn">↻ Restart Timeline</button>
+    </div>
   </div>
   <div id="live-checkin-bar" class="live-checkin-bar">
     <div style="font-size:11px;font-weight:600;color:#c4b5fd;letter-spacing:0.04em">How are you feeling right now?</div>
@@ -887,6 +969,7 @@
         targetY: 0,
         txtEnabled: false,
         txtMode: 'timeline',
+        txtEndOnFinish: true,
         txtUnit: 'line',
         txtDuration: 1.6,
         txtGap: 0.35,
@@ -4260,6 +4343,127 @@
 
       if (btnSafeWake) btnSafeWake.addEventListener('click', triggerSafeWake);
 
+      // =========================================================================
+      // Timeline End-on-Finish: Quick Awaken Transition -> Session Complete Screen
+      // =========================================================================
+      const TIMELINE_AWAKEN_DUR = 4.2;
+      let timelineAwakening = false;
+      let timelineAwakenElapsed = 0;
+      let timelineAwakenStartMs = 0;
+      let timelineEndActive = false;
+      const timelineEndOverlay = document.getElementById('timeline-end-overlay');
+      const btnTimelineRestart = document.getElementById('btn-timeline-restart');
+      const btnTimelineDismiss = document.getElementById('btn-timeline-dismiss');
+
+      function cancelTimelineEndState() {
+        timelineAwakening = false;
+        timelineAwakenElapsed = 0;
+        timelineEndActive = false;
+        if (timelineEndOverlay) timelineEndOverlay.classList.remove('open');
+      }
+
+      function startTimelineAwaken() {
+        if (timelineAwakening || timelineEndActive) return;
+        timelineAwakening = true;
+        timelineAwakenElapsed = 0;
+        timelineAwakenStartMs = performance.now();
+        state.fracEnabled = false;
+        if (state.cdMode && state.cdMode !== 'off') state.cdMode = 'off';
+        if (typeof stopAllHaptics === 'function') stopAllHaptics();
+        if (typeof playTriggerSound === 'function') playTriggerSound('chime');
+        if (typeof clearMantraCooldown === 'function') clearMantraCooldown();
+      }
+
+      function finishTimelineAwaken() {
+        timelineAwakening = false;
+        timelineEndActive = true;
+        state.paused = true;
+        if (typeof stopBinauralNodes === 'function') stopBinauralNodes();
+        if (typeof stopDroneNodes === 'function') stopDroneNodes();
+        if (typeof stopAllHaptics === 'function') stopAllHaptics();
+        if (typeof liveAudioEl !== 'undefined' && liveAudioEl) { try { liveAudioEl.pause(); } catch (_) {} }
+        if (typeof liveWhisperEl !== 'undefined' && liveWhisperEl) { try { liveWhisperEl.pause(); } catch (_) {} }
+        if (typeof liveVidEl !== 'undefined' && liveVidEl) { try { liveVidEl.pause(); } catch (_) {} }
+        if (timelineEndOverlay) timelineEndOverlay.classList.add('open');
+        if (typeof refreshInteractiveUI === 'function') refreshInteractiveUI();
+        if (typeof syncUI === 'function') syncUI();
+      }
+
+      function restartFromTimelineEnd() {
+        cancelTimelineEndState();
+        scriptElapsed = 0;
+        if (typeof subScriptElapsed === 'number') subScriptElapsed = 0;
+        if (typeof sessionElapsed === 'number') sessionElapsed = 0;
+        if (typeof seqElapsed === 'number') seqElapsed = 0;
+        if (typeof lastRandomPass === 'number') lastRandomPass = -1;
+        state.paused = false;
+        if (typeof rebuildSynthAudio === 'function' && (state.binEnabled || (state.droneType && state.droneType !== 'none'))) {
+          rebuildSynthAudio();
+        }
+        if (typeof liveAudioEl !== 'undefined' && liveAudioEl && state.audPlaying && liveAudioEl.src) {
+          try { liveAudioEl.currentTime = 0; liveAudioEl.play().catch(() => {}); } catch (_) {}
+        }
+        if (typeof liveVidEl !== 'undefined' && liveVidEl && state.vidEnabled && liveVidEl.src) {
+          try { liveVidEl.play().catch(() => {}); } catch (_) {}
+        }
+        if (typeof syncUI === 'function') syncUI();
+        if (typeof syncOverlayUI === 'function') syncOverlayUI();
+      }
+
+      function stepTimelineAwaken(dt, effPeriod) {
+        if (!timelineAwakening) return effPeriod;
+        timelineAwakenElapsed = Math.max(timelineAwakenElapsed + dt, (performance.now() - timelineAwakenStartMs) / 1000);
+        const p = Math.min(1, timelineAwakenElapsed / TIMELINE_AWAKEN_DUR);
+        if (p >= 1) {
+          finishTimelineAwaken();
+          return effPeriod * 6.5;
+        }
+        return effPeriod * (1 + p * 5.5);
+      }
+
+      function drawTimelineAwakenOverlay(ctx, w, h) {
+        if (!timelineAwakening) return;
+        const p = Math.min(1, timelineAwakenElapsed / TIMELINE_AWAKEN_DUR);
+        const ease = p * p * (3 - 2 * p);
+        ctx.save();
+        // Warm luminous dawn wash fading calmly into end-screen veil
+        const rad = Math.hypot(w, h) * 0.65;
+        const g = ctx.createRadialGradient(w * 0.5, h * 0.5, 0, w * 0.5, h * 0.5, rad);
+        g.addColorStop(0, `rgba(254, 243, 199, ${(0.28 + 0.52 * ease).toFixed(3)})`);
+        g.addColorStop(0.55, `rgba(30, 41, 59, ${(0.25 + 0.65 * ease).toFixed(3)})`);
+        g.addColorStop(1, `rgba(9, 13, 24, ${(0.35 + 0.60 * ease).toFixed(3)})`);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        // Quick 3-beat emergence cue
+        const stepIdx = p < 0.33 ? 0 : (p < 0.66 ? 1 : 2);
+        const localP = (p - stepIdx * 0.333) / 0.333;
+        const textAlpha = Math.sin(Math.min(1, Math.max(0, localP)) * Math.PI);
+        const labels = ['RISING UP · 1…', 'REFRESHED & CLEAR · 2…', '3 · WIDE AWAKE'];
+        const px = Math.max(22, Math.round(Math.min(w, h) * 0.068));
+        ctx.font = `800 ${px}px system-ui, -apple-system, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.globalAlpha = Math.max(0.25, textAlpha);
+        ctx.shadowColor = 'rgba(251, 191, 36, 0.55)';
+        ctx.shadowBlur = 24;
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillText(labels[stepIdx], w * 0.5, h * 0.5);
+        ctx.restore();
+      }
+
+      if (btnTimelineRestart) btnTimelineRestart.addEventListener('click', restartFromTimelineEnd);
+      if (btnTimelineDismiss) {
+        btnTimelineDismiss.addEventListener('click', () => {
+          cancelTimelineEndState();
+          scriptElapsed = 0;
+          if (typeof lastRandomPass === 'number') lastRandomPass = -1;
+          state.paused = true;
+          if (typeof syncUI === 'function') syncUI();
+        });
+      }
+
+
       const btnViewerHap = document.getElementById('btn-viewer-haptics');
       if (btnViewerHap) btnViewerHap.addEventListener('click', () => connectHaptics());
       if (btnWakeDismiss) {
@@ -5183,7 +5387,7 @@
           const idx = order ? order[i] : i;
           const { d, g } = slots[idx];
           if (rem < d + g) {
-            return { cue: cues[idx], inDisplay: rem <= d && !cues[idx].meta.pauseOnly, progress: d > 0 ? Math.min(1, Math.max(0, rem / d)) : 1, dur: d };
+            return { cue: cues[idx], inDisplay: rem <= d && !cues[idx].meta.pauseOnly, progress: d > 0 ? Math.min(1, Math.max(0, rem / d)) : 1, dur: d, pass, totalPass };
           }
           rem -= (d + g);
         }
@@ -5292,8 +5496,11 @@
           ctx.font = fontStack;
           const cues = buildRichTimelineCues(ctx, w, baseFontPx);
           const active = computeCueAtTime(cues, scriptElapsed, Math.max(0.1, state.txtDuration), Math.max(0, state.txtGap), state.txtRandom);
-          txtCueActive = !!(active && active.inDisplay && active.cue.text);
-          if (active && active.inDisplay && active.cue.text) {
+          if (state.txtEndOnFinish !== false && !timelineAwakening && !timelineEndActive && !state.paused && active && active.pass >= 1) {
+            startTimelineAwaken();
+          }
+          txtCueActive = !timelineAwakening && !timelineEndActive && !!(active && active.inDisplay && active.cue.text);
+          if (!timelineAwakening && !timelineEndActive && active && active.inDisplay && active.cue.text) {
             const { cue, progress, dur } = active;
             let fadeMult = 1.0, scaleMult = 1.0;
             if (state.txtTransition === 'fade' || state.txtTransition === 'breathe') {
@@ -5345,6 +5552,7 @@
       gateBeginBtn.addEventListener('click', () => {
         waitingForGate = false;
         gateBackdrop.classList.add('hidden');
+        if (typeof cancelTimelineEndState === 'function') cancelTimelineEndState();
         scriptElapsed = 0;
         subScriptElapsed = 0;
         pacerElapsed = 0;
@@ -5446,6 +5654,7 @@
             random: !!T.rn,
             autoSplit: T.as !== 0,
             autoFit: !!T.af,
+            endOnFinish: T.ef !== undefined ? !!T.ef : true,
             gfont: T.gf || '',
             color: T.cl || '#ffffff',
             font: T.fn || 'sans',
@@ -5591,6 +5800,8 @@
           state.txtRandom = !!t.random;
           state.txtAutoSplit = t.autoSplit !== false;
           state.txtAutoFit = !!t.autoFit;
+          state.txtEndOnFinish = t.endOnFinish !== undefined ? !!t.endOnFinish : true;
+          if (typeof cancelTimelineEndState === 'function') cancelTimelineEndState();
           state.txtText = typeof t.text === 'string' ? t.text : '';
           state.txtColor = typeof t.color === 'string' ? t.color : '#ffffff';
           state.txtFont = typeof t.font === 'string' ? t.font : 'sans';
@@ -5844,6 +6055,7 @@
         effPeriod = effPeriod / Math.max(0.05, fracSpeed);
         const pb = stepPhaseB(dt, effPeriod);
         effPeriod = pb.period;
+        if (typeof stepTimelineAwaken === 'function') effPeriod = stepTimelineAwaken(dt, effPeriod);
         stepPhaseC(dt);
         if (!state.paused) {
           const dir = state.reverse ? -1 : 1;
@@ -5897,21 +6109,21 @@
         }
 
         ctxOverlay.clearRect(0, 0, canvasOverlay.width, canvasOverlay.height);
-        const phaseAActive = state.fracEnabled || (state.cdMode && state.cdMode !== 'off') || state.bpmEnabled || trigFlashT > 0.01 || state.seqEnabled || (state.intMode && state.intMode !== 'off') || liveCueState.rem > 0 || liveFx.overloadOn || liveFx.overloadRem > 0 || liveFx.imgFlashRem > 0 || liveFx.blinkRem > 0 || liveFx.gentleActive || liveFx.praiseRem > 0 || liveFx.lockActive || liveFx.lockReleaseRem > 0 || liveFx.breathHold;
+        const phaseAActive = timelineAwakening || state.fracEnabled || (state.cdMode && state.cdMode !== 'off') || state.bpmEnabled || trigFlashT > 0.01 || state.seqEnabled || (state.intMode && state.intMode !== 'off') || liveCueState.rem > 0 || liveFx.overloadOn || liveFx.overloadRem > 0 || liveFx.imgFlashRem > 0 || liveFx.blinkRem > 0 || liveFx.gentleActive || liveFx.praiseRem > 0 || liveFx.lockActive || liveFx.lockReleaseRem > 0 || liveFx.breathHold;
         if (state.vrSbs) {
           const hw = Math.floor(canvasOverlay.width / 2), hh = canvasOverlay.height;
           ctxOverlay.save(); ctxOverlay.beginPath(); ctxOverlay.rect(0, 0, hw, hh); ctxOverlay.clip();
           drawTextOverlay(ctxOverlay, hw, hh, Math.floor(state.tau * 100));
-          if (phaseAActive) { drawPhaseAOverlays(ctxOverlay, hw, hh); drawPhaseBOverlays(ctxOverlay, hw, hh); }
+          if (phaseAActive) { drawPhaseAOverlays(ctxOverlay, hw, hh); drawPhaseBOverlays(ctxOverlay, hw, hh); drawTimelineAwakenOverlay(ctxOverlay, hw, hh); }
           ctxOverlay.restore();
           ctxOverlay.save(); ctxOverlay.beginPath(); ctxOverlay.rect(hw, 0, canvasOverlay.width - hw, hh); ctxOverlay.clip();
           ctxOverlay.translate(hw, 0);
           drawTextOverlay(ctxOverlay, canvasOverlay.width - hw, hh, Math.floor(state.tau * 100));
-          if (phaseAActive) { drawPhaseAOverlays(ctxOverlay, canvasOverlay.width - hw, hh); drawPhaseBOverlays(ctxOverlay, canvasOverlay.width - hw, hh); }
+          if (phaseAActive) { drawPhaseAOverlays(ctxOverlay, canvasOverlay.width - hw, hh); drawPhaseBOverlays(ctxOverlay, canvasOverlay.width - hw, hh); drawTimelineAwakenOverlay(ctxOverlay, canvasOverlay.width - hw, hh); }
           ctxOverlay.restore();
         } else {
           drawTextOverlay(ctxOverlay, canvasOverlay.width, canvasOverlay.height, Math.floor(state.tau * 100));
-          if (phaseAActive) { drawPhaseAOverlays(ctxOverlay, canvasOverlay.width, canvasOverlay.height); drawPhaseBOverlays(ctxOverlay, canvasOverlay.width, canvasOverlay.height); }
+          if (phaseAActive) { drawPhaseAOverlays(ctxOverlay, canvasOverlay.width, canvasOverlay.height); drawPhaseBOverlays(ctxOverlay, canvasOverlay.width, canvasOverlay.height); drawTimelineAwakenOverlay(ctxOverlay, canvasOverlay.width, canvasOverlay.height); }
           stepAndDrawLiveCue(ctxOverlay, canvasOverlay.width, canvasOverlay.height, dt);
         }
         if (state.vidEnabled && state.vidFlashEnabled) syncLiveMediaElements();
